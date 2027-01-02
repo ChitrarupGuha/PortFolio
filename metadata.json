@@ -1,0 +1,6 @@
+{
+  "name": "Kaelen Voss — Spatial Creative Portfolio",
+  "description": "Futuristic scroll-animated creative portfolio featuring a 3D spatial fly-through constellation, dark and light theme modes, and editorial case studies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Gravity Flip - 30 Level Puzzle Platformer</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Orbitron & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .font-orbitron {
+      font-family: 'Orbitron', sans-serif;
+    }
+    canvas {
+      image-rendering: pixelated;
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.2);
+      touch-action: none;
+    }
+    button {
+      touch-action: manipulation;
+    }
+    /* Touch feedback styling */
+    .touch-btn:active {
+      transform: scale(0.92);
+      filter: brightness(1.2);
+    }
+    /* Custom Scrollbar for Level Select */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+    @media (pointer: coarse) {
+      #touch-controls {
+        display: grid !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center p-2 sm:p-4 overflow-x-hidden selection:bg-cyan-500 selection:text-black">
+
+  <!-- Main Game Layout Container -->
+  <div class="w-full max-w-4xl mx-auto flex flex-col items-center gap-3">
+    
+    <!-- Top HUD / Control Bar -->
+    <header class="w-full flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 p-3 rounded-2xl shadow-2xl backdrop-blur">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-cyan-500/20 text-cyan-400 rounded-xl flex items-center justify-center font-black text-xl border border-cyan-500/40 shadow-inner">
+          🙃
+        </div>
+        <div>
+          <h1 class="text-lg font-black tracking-wider text-cyan-400 font-orbitron">GRAVITY FLIP</h1>
+          <p class="text-[11px] text-slate-400 font-medium">30 Levels Puzzle Challenge</p>
+        </div>
+      </div>
+
+      <!-- Stats Bar -->
+      <div class="flex items-center gap-1.5 sm:gap-3 flex-wrap justify-end">
+        <div class="bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800 text-center min-w-[58px]">
+          <p class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Level</p>
+          <p id="hud-level" class="text-sm sm:text-base font-extrabold text-cyan-400 font-orbitron">1 / 30</p>
+        </div>
+        <div class="bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800 text-center min-w-[56px]">
+          <p class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Time</p>
+          <p id="hud-time" class="text-sm sm:text-base font-extrabold text-emerald-400 font-orbitron">0.0s</p>
+        </div>
+        <div class="bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800 text-center min-w-[52px]">
+          <p class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Deaths</p>
+          <p id="hud-deaths" class="text-sm sm:text-base font-extrabold text-rose-400 font-orbitron">0</p>
+        </div>
+
+        <!-- Quick Action Buttons -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-sound" onclick="toggleSound()" aria-label="Toggle Sound" title="Toggle Sound" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition active:scale-95 text-sm">
+            🔊
+          </button>
+          <button id="btn-pause" onclick="togglePause()" aria-label="Pause Game" title="Pause (P)" class="p-2 bg-slate-800 hover:bg-slate-700 text-sky-300 rounded-xl border border-slate-700 transition active:scale-95 text-sm">
+            ⏸
+          </button>
+          <button id="btn-restart" onclick="restartCurrentLevel()" title="Restart Level (R)" class="p-2 bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-xl border border-slate-700 transition active:scale-95 text-sm font-bold flex items-center gap-1">
+            <span>🔄</span> <span class="hidden sm:inline text-xs">Reset</span>
+          </button>
+          <button id="btn-levels" onclick="openLevelSelect()" title="Level Select" class="p-2 bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-300 border border-cyan-500/40 rounded-xl transition active:scale-95 text-xs font-bold font-orbitron px-2.5 sm:px-3">
+            LEVELS
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Canvas Frame Container -->
+    <div class="relative w-full aspect-[24/14] max-h-[70vh] bg-slate-900 border-2 border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex items-center justify-center">
+      <canvas id="game-canvas" width="768" height="448" class="w-full h-full object-contain bg-slate-950"></canvas>
+
+      <!-- Interactive Overlay Screen (Start / Pause / Game Win / Level Clear) -->
+      <div id="overlay-screen" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 text-center transition-all duration-300">
+        <h2 id="overlay-title" class="text-2xl sm:text-4xl font-black text-cyan-400 font-orbitron mb-2 tracking-wide drop-shadow">GRAVITY FLIP</h2>
+        <p id="overlay-desc" class="text-xs sm:text-base text-slate-300 max-w-md mb-5 leading-relaxed">
+          Master gravity shifting to survive spikes, moving platforms, and locked portals!
+        </p>
+
+        <div id="overlay-buttons" class="flex flex-wrap gap-3 justify-center">
+          <button id="overlay-primary-btn" onclick="startLevelFromOverlay()" class="px-7 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-sm uppercase tracking-wider rounded-xl shadow-lg shadow-cyan-500/30 active:scale-95 transition font-orbitron">
+            PLAY GAME
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- On-screen Controls for Mobile & Touch Devices -->
+    <div id="touch-controls" class="w-full grid grid-cols-3 gap-3 pt-1 md:hidden">
+      <button id="touch-left" aria-label="Move Left" class="touch-btn h-14 bg-slate-800 active:bg-cyan-600 rounded-2xl border border-slate-700 text-slate-200 font-bold flex items-center justify-center text-2xl shadow">
+        ◀
+      </button>
+      <button id="touch-flip" aria-label="Flip Gravity" class="touch-btn h-14 bg-gradient-to-r from-cyan-600 to-blue-600 active:from-cyan-500 active:to-blue-500 rounded-2xl border border-cyan-400/50 text-white font-black flex items-center justify-center text-sm font-orbitron uppercase tracking-wider shadow shadow-cyan-500/20 col-span-1">
+        FLIP ↕
+      </button>
+      <button id="touch-right" aria-label="Move Right" class="touch-btn h-14 bg-slate-800 active:bg-cyan-600 rounded-2xl border border-slate-700 text-slate-200 font-bold flex items-center justify-center text-2xl shadow">
+        ▶
+      </button>
+    </div>
+
+    <footer class="text-xs text-slate-500 font-medium text-center py-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+      <span><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-300">Space</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-300">Click</kbd> Flip Gravity</span>
+      <span class="hidden sm:inline">&bull;</span>
+      <span><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-300">A</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-300">D</kbd> or <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-300">◀</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-300">▶</kbd> Move</span>
+      <span class="hidden sm:inline">&bull;</span>
+      <span><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-300">R</kbd> Restart</span>
+    </footer>
+
+  </div>
+
+  <!-- Level Select Modal -->
+  <div id="modal-level-select" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-xl font-extrabold text-cyan-400 font-orbitron">SELECT LEVEL</h3>
+          <p class="text-xs text-slate-400">Choose any unlocked level to play</p>
+        </div>
+        <button onclick="closeLevelSelect()" class="text-slate-400 hover:text-white p-2 text-xl font-bold">✕</button>
+      </div>
+
+      <!-- Level Grid (30 Levels) -->
+      <div id="level-grid-container" class="grid grid-cols-5 sm:grid-cols-6 gap-2.5 overflow-y-auto pr-1 py-2 my-auto">
+        <!-- Injected via JavaScript -->
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
+        <span id="level-completion-stats">Unlocked: 1 / 30</span>
+        <button onclick="closeLevelSelect()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================
+       1. WEB AUDIO SYNTHESIZER FOR SOUND EFFECTS
+       ========================================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch {
+        audioCtx = null;
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('btn-sound');
+      btn.textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'flip') {
+        // Gravity flip swoop
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(gravityDir > 0 ? 300 : 600, now);
+        osc.frequency.exponentialRampToValueAtTime(gravityDir > 0 ? 700 : 250, now + 0.12);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'land') {
+        // Soft land thump
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (type === 'key') {
+        // Key/Orb pickup chime
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now); // C5
+        osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+        osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      } else if (type === 'death') {
+        // Harsh death noise / rumble
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.25);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } else if (type === 'win') {
+        // Victory fanfare
+        const notes = [440, 554.37, 659.25, 880];
+        notes.forEach((freq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.frequency.setValueAtTime(freq, now + idx * 0.08);
+          g.gain.setValueAtTime(0.2, now + idx * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.2);
+          o.start(now + idx * 0.08);
+          o.stop(now + idx * 0.08 + 0.2);
+        });
+      }
+    }
+
+    /* ==========================================
+       2. CANVAS & GLOBAL GAME STATE
+       ========================================== */
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const GRID_COLS = 24;
+    const GRID_ROWS = 14;
+    const TILE_SIZE = 32; // 24 * 32 = 768px width, 14 * 32 = 448px height
+
+    let currentLevelIndex = 0; // 0 to 29
+    let unlockedLevels = 1;
+    let totalDeaths = 0;
+    try {
+      unlockedLevels = parseInt(localStorage.getItem('gf_unlocked_level') || '1', 10) || 1;
+      totalDeaths = parseInt(localStorage.getItem('gf_total_deaths') || '0', 10) || 0;
+    } catch {
+      unlockedLevels = 1;
+      totalDeaths = 0;
+    }
+
+    let gameState = 'START'; // 'START', 'PLAYING', 'LEVEL_CLEAR', 'PAUSED', 'GAME_WIN', 'DEAD'
+    let gravityDir = 1; // 1 = down, -1 = up
+    let levelKeyCollected = false;
+    let levelElapsedMs = 0;
+    let lastFlipAt = 0;
+    let deathTimeoutId = null;
+
+    /* Player Physics Object */
+    let player = {
+      x: 0,
+      y: 0,
+      width: 22,
+      height: 22,
+      vx: 0,
+      vy: 0,
+      speed: 3.8,
+      grounded: false,
+      rotation: 0,
+      eyeOffset: 0,
+      trail: []
+    };
+
+    /* Controls State */
+    const keys = {
+      left: false,
+      right: false,
+      flipPressed: false
+    };
+
+    /* Dynamic Level Entities */
+    let currentMap = [];
+    let movingPlatforms = [];
+    let keyItems = [];
+    let exitDoor = null;
+    let particles = [];
+
+    document.getElementById('hud-deaths').textContent = totalDeaths;
+
+    /* ==========================================
+       3. 30 LEVEL DESIGN MAP STRINGS
+       ========================================== */
+    /*
+      Legend for level grid strings (24 chars wide, 14 rows deep):
+      '#' = Solid Wall
+      '.' = Air space
+      'S' = Spike pointing UP (attached to floor)
+      'U' = Spike pointing DOWN (attached to ceiling)
+      'L' = Spike pointing LEFT
+      'R' = Spike pointing RIGHT
+      'P' = Player Start
+      'E' = Exit Door / Portal
+      'K' = Key / Orb (Required to open Exit)
+      'H' = Horizontal Moving Platform
+      'V' = Vertical Moving Platform
+    */
+
+    const LEVEL_MAPS = [
+      // Level 1: Introduction to Gravity Flip
+      [
+        "########################",
+        "#......................#",
+        "#......................#",
+        "#..P................E..#",
+        "#......................#",
+        "#......................#",
+        "#.......SSSSSSSS.......#",
+        "########################",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 2: Ceiling Landing
+      [
+        "########################",
+        "#......................#",
+        "#...UUUUUU......UUUU...#",
+        "#......................#",
+        "#..P................E..#",
+        "#......................#",
+        "#.......SSSSSSSS.......#",
+        "########################",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 3: Dual Corridor
+      [
+        "########################",
+        "#P.....................#",
+        "#.......UUUUUUUU.......#",
+        "#######................#",
+        "#......................#",
+        "#.......SSSSSSSS.......#",
+        "#......................#",
+        "#................#######",
+        "#.....................E#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 4: Introduction to Keys
+      [
+        "########################",
+        "#...................K..#",
+        "#...UUUUUUUUUUUU.......#",
+        "#......................#",
+        "#..P...................#",
+        "#......................#",
+        "#.......SSSSSSSS....E..#",
+        "########################",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 5: Mid-Air Flip Timing
+      [
+        "########################",
+        "#......................#",
+        "#..P...................#",
+        "######...SSSSSS...######",
+        "#......................#",
+        "#......................#",
+        "#.........KK...........#",
+        "#......................#",
+        "#......................#",
+        "######...UUUUUU...######",
+        "#.....................E#",
+        "#......................#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 6: Introduction to Moving Platforms (Horizontal)
+      [
+        "########################",
+        "#......................#",
+        "#..P...................#",
+        "######.................#",
+        "#......................#",
+        "#.....SSSSSSSSSSSS.....#",
+        "################...#####",
+        "#......................#",
+        "#..........H...........#",
+        "#......................#",
+        "#.....................E#",
+        "#..UUUUUUUUUUUUUUUUUU..#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 7: Vertical Moving Platform Climb
+      [
+        "########################",
+        "#P...#..............K..#",
+        "#....#...UUUUUU........#",
+        "#....#.................#",
+        "#....#.................#",
+        "#....#.....V...........#",
+        "#....#.................#",
+        "#....#.................#",
+        "#....#.................#",
+        "#....#.................#",
+        "#....#................E#",
+        "#....#...SSSSSS........#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 8: Spike Trench Precision
+      [
+        "########################",
+        "#P.....................#",
+        "#......UUUUUUUUUU......#",
+        "#####..............#####",
+        "#......................#",
+        "#...SSSS........SSSS...#",
+        "#.......##....##.......#",
+        "#.......#......#.......#",
+        "#.......#..K...#.......#",
+        "#...UUUU#......#UUUU...#",
+        "#.......#..E...#.......#",
+        "#.......########.......#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 9: Flip Zig-Zag
+      [
+        "########################",
+        "#P.....................#",
+        "##########...###########",
+        "#......................#",
+        "#...UUUUUU...UUUUUU....#",
+        "#......................#",
+        "###########...##########",
+        "#......................#",
+        "#....SSSSSS...SSSSSS...#",
+        "#......................#",
+        "##########...###########",
+        "#...................E..#",
+        "#...................K..#",
+        "########################"
+      ],
+      // Level 10: Moving Platform Conveyor Gap
+      [
+        "########################",
+        "#P..................K..#",
+        "#......UUUUUUUUUU......#",
+        "####................####",
+        "#......................#",
+        "#..SSSS..........SSSS..#",
+        "####................####",
+        "#......................#",
+        "#......H.......H.......#",
+        "#......................#",
+        "#..UUUU..........UUUU..#",
+        "####................####",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 11: The Drop & Flip
+      [
+        "########################",
+        "#P.....................#",
+        "#....UUUUUUUUUUUUUU....#",
+        "###....................#",
+        "#......................#",
+        "#....SSSSSSSSSSSSSS....#",
+        "###################....#",
+        "#......................#",
+        "#...K..................#",
+        "#..#####...#####.......#",
+        "#......................#",
+        "#..............H.....E.#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 12: Narrow Shaft Navigation
+      [
+        "########################",
+        "#P...#.................#",
+        "#....#..UUUU.....UUUU..#",
+        "#....#.................#",
+        "#....#..SSSS.....SSSS..#",
+        "#....#.................#",
+        "#....########...########",
+        "#....#.................#",
+        "#....#........V........#",
+        "#....#.................#",
+        "#....#..K...........E..#",
+        "#....#..SSSS.....SSSS..#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 13: Side Spike Tunnel
+      [
+        "########################",
+        "#P.....................#",
+        "#...R...R...R...R...R..#",
+        "#...L...L...L...L...L..#",
+        "#......................#",
+        "#...SSSSSSSSSSSSSSSS...#",
+        "################...#####",
+        "#......................#",
+        "#...UUUUUUUUUUUUUUUU...#",
+        "#......................#",
+        "#...R...R...R...R...R..#",
+        "#...L...L...L...L...K..#",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 14: Platform Leapfrog
+      [
+        "########################",
+        "#P.....................#",
+        "#...UUUU....UUUU....U..#",
+        "###....................#",
+        "#.......H.......H......#",
+        "#......................#",
+        "#...SSSS....SSSS....S..#",
+        "################...#####",
+        "#......................#",
+        "#.........K............#",
+        "#...UUUU....UUUU....U..#",
+        "####................####",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 15: Cross-Gravity Chamber
+      [
+        "########################",
+        "#P..........#.......K..#",
+        "#...UUUU....#...UUUU...#",
+        "#####.......#..........#",
+        "#...........#...SSSS...#",
+        "#...SSSS....#..........#",
+        "########....############",
+        "#......................#",
+        "#.........V............#",
+        "#......................#",
+        "#...UUUU........UUUU...#",
+        "#########......#########",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 16: Elevator shaft with Side Spikes
+      [
+        "########################",
+        "#P...#.................#",
+        "#....#...R.........L...#",
+        "#....#...R....V....L...#",
+        "#....#...R.........L...#",
+        "#....#...R.........L...#",
+        "#....#...R....K....L...#",
+        "#....#...R.........L...#",
+        "#....#...R.........L...#",
+        "#....#...R.........L...#",
+        "#....#...R.........L...#",
+        "#....#...R.........L..E#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 17: Multi-Moving Platform Sync
+      [
+        "########################",
+        "#P..................K..#",
+        "#...UUUUUUUUUUUUUUUU...#",
+        "###..................###",
+        "#......H........H......#",
+        "#......................#",
+        "#...SSSSSSSSSSSSSSSS...#",
+        "###..................###",
+        "#......................#",
+        "#......H........H......#",
+        "#......................#",
+        "###..................###",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 18: Spike Maze Columns
+      [
+        "########################",
+        "#P...#.....#.....#.....#",
+        "#....#..U..#..U..#..K..#",
+        "#....#.....#.....#.....#",
+        "#....#..S..#..S..#.....#",
+        "#....#.....#.....#.....#",
+        "#....#..U..#..U..#.....#",
+        "#....#.....#.....#.....#",
+        "#....#..S..#..S..#.....#",
+        "#....#.....#.....#.....#",
+        "#....#..U..#..U..#..E..#",
+        "#....#.....#.....#.....#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 19: Double Vertical Elevator
+      [
+        "########################",
+        "#P...#.............#...#",
+        "#....#...UUUUUUU...#...#",
+        "#....#.............#...#",
+        "#....#.....V.......#...#",
+        "#....#.............#...#",
+        "#....#...SSSSSSS...#...#",
+        "######.............#####",
+        "#....#...UUUUUUU...#..K#",
+        "#....#.............#...#",
+        "#....#.......V.....#...#",
+        "#....#.............#...#",
+        "#........SSSSSSS......E#",
+        "########################"
+      ],
+      // Level 20: The Gauntlet
+      [
+        "########################",
+        "#P.....................#",
+        "#...UUUUUU...UUUUUU....#",
+        "###..................###",
+        "#.......SSSSSSSS.......#",
+        "#..........K...........#",
+        "######...######...######",
+        "#......................#",
+        "#...UUUU........UUUU...#",
+        "#..........H...........#",
+        "#...SSSS........SSSS...#",
+        "###..................###",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 21: Precision Horizontal Traversal
+      [
+        "########################",
+        "#P.....................#",
+        "#...UUUUUUUUUUUUUUUU...#",
+        "##....................##",
+        "#......H........H......#",
+        "#......................#",
+        "#...SSSSSSSSSSSSSSSS...#",
+        "##....................##",
+        "#...UUUUUUUUUUUUUUUU...#",
+        "#...................K..#",
+        "#......H........H......#",
+        "#......................#",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 22: High-Speed Oscillators
+      [
+        "########################",
+        "#P.........#...........#",
+        "#...UUUU...#...UUUU....#",
+        "###........#.........###",
+        "#.....V....#.....V.....#",
+        "#..........#...........#",
+        "#...SSSS...#...SSSS....#",
+        "######.....#......######",
+        "#..........#...K.......#",
+        "#...UUUU...#...UUUU....#",
+        "#..........#...........#",
+        "###........#.........###",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 23: Tunnel of Four Spikes
+      [
+        "########################",
+        "#P.....................#",
+        "#..UUUUUUUUUUUUUUUUUU..#",
+        "#..R................L..#",
+        "#..R......SSSS......L..#",
+        "#..R......#..#......L..#",
+        "#..R......#..#......L..#",
+        "#..R......#K.#......L..#",
+        "#..R......####......L..#",
+        "#..R......UUUU......L..#",
+        "#..R................L..#",
+        "#..SSSSSSSSSSSSSSSSSS..#",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 24: Dual Key Hunt
+      [
+        "########################",
+        "#P...#...UUUUUUU...#..K#",
+        "#....#.............#...#",
+        "#....#...SSSSSSS...#...#",
+        "#....###############...#",
+        "#....#.............#...#",
+        "#....#...UUUUUUU...#...#",
+        "#....#.............#...#",
+        "#....#...SSSSSSS...#...#",
+        "######.............#####",
+        "#........UUUUUUU.......#",
+        "#......................#",
+        "#..K................E..#",
+        "########################"
+      ],
+      // Level 25: Quad Moving Platform Bridge
+      [
+        "########################",
+        "#P.....................#",
+        "#...UUUUUUUUUUUUUUUU...#",
+        "##....................##",
+        "#.....H....H....H......#",
+        "#......................#",
+        "#...SSSSSSSSSSSSSSSS...#",
+        "##....................##",
+        "#...UUUUUUUUUUUUUUUU...#",
+        "#......................#",
+        "#.....H....H....H...K..#",
+        "#......................#",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 26: The Gravity Needle
+      [
+        "########################",
+        "#P...#..UUUUUUUU..#....#",
+        "#....#............#....#",
+        "#....#..SSSSSSSS..#....#",
+        "#....##############....#",
+        "#....#............#....#",
+        "#....#..UUUUUUUU..#....#",
+        "#....#............#....#",
+        "#....#..SSSSSSSS..#....#",
+        "#....##############....#",
+        "#....#...K........#....#",
+        "#....#............#...E#",
+        "#....SSSSSSSSSSSSSS....#",
+        "########################"
+      ],
+      // Level 27: Multi-Level Tower
+      [
+        "########################",
+        "#P...................K.#",
+        "#...UUUUUU...UUUUUU....#",
+        "##########...###########",
+        "#......................#",
+        "#...SSSSSS...SSSSSS....#",
+        "##########...###########",
+        "#......................#",
+        "#...UUUUUU...UUUUUU....#",
+        "##########...###########",
+        "#......................#",
+        "#...SSSSSS...SSSSSS...E#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 28: Moving Platform Skywalk
+      [
+        "########################",
+        "#P...#.................#",
+        "#....#..UUUUUUUUUUUU...#",
+        "#....#.................#",
+        "#....#....H......H.....#",
+        "#....#.................#",
+        "#....#..SSSSSSSSSSSS...#",
+        "######.................#",
+        "#.......UUUUUUUUUUUU...#",
+        "#...K..................#",
+        "#.........H......H.....#",
+        "#......................#",
+        "#...................E..#",
+        "########################"
+      ],
+      // Level 29: Spike Precision Reflex
+      [
+        "########################",
+        "#P...#..U..U..U..U..U..#",
+        "#....#.................#",
+        "#....#..S..S..S..S..S..#",
+        "#....###################",
+        "#....#..U..U..U..U..U..#",
+        "#....#.................#",
+        "#....#..S..S..S..S..S..#",
+        "#....###################",
+        "#....#..U..U..U..U..U.K#",
+        "#....#.................#",
+        "#....#..S..S..S..S..S.E#",
+        "#......................#",
+        "########################"
+      ],
+      // Level 30: Master Gravity Citadel
+      [
+        "########################",
+        "#P...#...UUUUUUU...#..K#",
+        "#....#.............#...#",
+        "#....#...SSSSSSS...#...#",
+        "#....#.............#...#",
+        "#....#......H......#...#",
+        "#....#.............#...#",
+        "#....#...UUUUUUU...#...#",
+        "#....#.............#...#",
+        "#....#......V......#...#",
+        "#....#.............#...#",
+        "#....#...SSSSSSS...#..E#",
+        "#......................#",
+        "########################"
+      ]
+    ];
+
+    /* ==========================================
+       4. MAP PARSER & LEVEL LOAD ENGINE
+       ========================================== */
+    function loadLevel(levelIndex) {
+      if (deathTimeoutId) {
+        clearTimeout(deathTimeoutId);
+        deathTimeoutId = null;
+      }
+      currentLevelIndex = levelIndex;
+      gravityDir = 1;
+      levelKeyCollected = false;
+      levelElapsedMs = 0;
+      movingPlatforms = [];
+      particles = [];
+      keyItems = [];
+      exitDoor = null;
+
+      const rawMap = LEVEL_MAPS[levelIndex];
+      currentMap = [];
+
+      let keyCountInMap = 0;
+
+      for (let r = 0; r < GRID_ROWS; r++) {
+        currentMap[r] = [];
+        const rowStr = rawMap[r];
+        for (let c = 0; c < GRID_COLS; c++) {
+          const char = rowStr[c] || '.';
+          const x = c * TILE_SIZE;
+          const y = r * TILE_SIZE;
+
+          if (char === 'P') {
+            player.x = x + (TILE_SIZE - player.width) / 2;
+            player.y = y + TILE_SIZE - player.height - 2;
+            player.vx = 0;
+            player.vy = 0;
+            player.grounded = true;
+            player.rotation = 0;
+            player.trail = [];
+            currentMap[r][c] = '.';
+          } else if (char === 'E') {
+            exitDoor = { x: x + 4, y: y + 2, width: 24, height: 28 };
+            currentMap[r][c] = '.';
+          } else if (char === 'K') {
+            keyItems.push({ x: x + 10, y: y + 10, width: 12, height: 12, active: true });
+            keyCountInMap++;
+            currentMap[r][c] = '.';
+          } else if (char === 'H') {
+            // Horizontal moving platform
+            movingPlatforms.push({
+              x: x,
+              y: y + 8,
+              width: 56,
+              height: 14,
+              vx: 1.8,
+              vy: 0,
+              minX: Math.max(0, x - TILE_SIZE * 3),
+              maxX: Math.min(canvas.width - 56, x + TILE_SIZE * 3),
+              type: 'H'
+            });
+            currentMap[r][c] = '.';
+          } else if (char === 'V') {
+            // Vertical moving platform
+            movingPlatforms.push({
+              x: x,
+              y: y + 8,
+              width: 56,
+              height: 14,
+              vx: 0,
+              vy: 1.6,
+              minY: Math.max(0, y - TILE_SIZE * 3),
+              maxY: Math.min(canvas.height - 14, y + TILE_SIZE * 3),
+              type: 'V'
+            });
+            currentMap[r][c] = '.';
+          } else {
+            currentMap[r][c] = char;
+          }
+        }
+      }
+
+      if (keyCountInMap === 0) {
+        levelKeyCollected = true;
+      }
+
+      document.getElementById('hud-level').textContent = `${currentLevelIndex + 1} / 30`;
+      const hudTime = document.getElementById('hud-time');
+      if (hudTime) hudTime.textContent = '0.0s';
+    }
+
+    /* ==========================================
+       5. PARTICLE EFFECTS SYSTEM
+       ========================================== */
+    function spawnFlipParticles() {
+      const pX = player.x + player.width / 2;
+      const pY = player.y + player.height / 2;
+      for (let i = 0; i < 12; i++) {
+        particles.push({
+          x: pX,
+          y: pY,
+          vx: (Math.random() - 0.5) * 4,
+          vy: -gravityDir * (Math.random() * 3 + 1),
+          size: Math.random() * 4 + 2,
+          color: '#38bdf8', // Cyan
+          life: 1.0,
+          decay: Math.random() * 0.05 + 0.03
+        });
+      }
+    }
+
+    function spawnDeathParticles(x, y) {
+      for (let i = 0; i < 28; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 1;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.random() * 5 + 2,
+          color: Math.random() > 0.5 ? '#f43f5e' : '#fb923c', // Rose / Orange
+          life: 1.0,
+          decay: Math.random() * 0.04 + 0.02
+        });
+      }
+    }
+
+    function updateParticles(dtScale = 1) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dtScale;
+        p.y += p.vy * dtScale;
+        p.life -= p.decay * dtScale;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+    }
+
+    function drawParticles() {
+      particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1.0;
+    }
+
+    /* ==========================================
+       6. PHYSICS & COLLISION DETECTION ENGINE
+       ========================================== */
+    function flipGravity() {
+      if (gameState !== 'PLAYING') return;
+      const now = performance.now();
+      if (now - lastFlipAt < 85) return;
+      lastFlipAt = now;
+      gravityDir = -gravityDir;
+      player.grounded = false;
+      playSound('flip');
+      spawnFlipParticles();
+    }
+
+    function updatePhysics(dtScale = 1) {
+      if (gameState !== 'PLAYING') return;
+
+      levelElapsedMs += dtScale * 16.6667;
+      const hudTime = document.getElementById('hud-time');
+      if (hudTime) hudTime.textContent = `${(levelElapsedMs / 1000).toFixed(1)}s`;
+
+      // 1. Horizontal Input Movement
+      if (keys.left) {
+        player.vx = -player.speed;
+        player.eyeOffset = -3;
+      } else if (keys.right) {
+        player.vx = player.speed;
+        player.eyeOffset = 3;
+      } else {
+        player.vx *= Math.pow(0.7, dtScale); // Smooth friction
+      }
+
+      // 2. Apply Gravity Acceleration
+      const gravityAcc = 0.42 * gravityDir * dtScale;
+      player.vy += gravityAcc;
+
+      // Cap max terminal velocity
+      if (player.vy > 9) player.vy = 9;
+      if (player.vy < -9) player.vy = -9;
+
+      // 3. Move Horizontally & Resolve Tile Collisions
+      player.x += player.vx * dtScale;
+      resolveMapCollisions(true);
+
+      // 4. Move Vertically & Resolve Tile Collisions
+      player.y += player.vy * dtScale;
+      let wasGrounded = player.grounded;
+      player.grounded = false;
+      resolveMapCollisions(false);
+
+      if (!wasGrounded && player.grounded) {
+        playSound('land');
+      }
+
+      player.trail.push({ x: player.x, y: player.y, alpha: 0.45 });
+      if (player.trail.length > 6) player.trail.shift();
+      player.trail.forEach(t => { t.alpha -= 0.08 * dtScale; });
+
+      // 5. Update & Resolve Moving Platforms
+      updateMovingPlatforms(dtScale);
+
+      // 6. Check Spike / Hazard Collisions
+      if (checkSpikeCollisions()) {
+        killPlayer();
+        return;
+      }
+
+      // 7. Check Multi-Key Pickup (Levels 5 & 24 have multiple orbs!)
+      if (keyItems.length > 0 && !levelKeyCollected) {
+        keyItems.forEach(k => {
+          if (k.active && isAABBColliding(player, k)) {
+            k.active = false;
+            playSound('key');
+          }
+        });
+        if (keyItems.every(k => !k.active)) {
+          levelKeyCollected = true;
+        }
+      }
+
+      // 8. Check Exit Door Portal
+      if (exitDoor && levelKeyCollected) {
+        if (isAABBColliding(player, exitDoor)) {
+          levelCompleted();
+          return;
+        }
+      }
+
+      // 9. Outer Boundary Fall Check
+      if (player.y < -50 || player.y > canvas.height + 50 || player.x < -30 || player.x > canvas.width + 30) {
+        killPlayer();
+      }
+    }
+
+    function resolveMapCollisions(isHorizontal) {
+      const leftCol = Math.floor(player.x / TILE_SIZE);
+      const rightCol = Math.floor((player.x + player.width - 1) / TILE_SIZE);
+      const topRow = Math.floor(player.y / TILE_SIZE);
+      const bottomRow = Math.floor((player.y + player.height - 1) / TILE_SIZE);
+
+      for (let r = topRow; r <= bottomRow; r++) {
+        for (let c = leftCol; c <= rightCol; c++) {
+          if (r < 0 || r >= GRID_ROWS || c < 0 || c >= GRID_COLS) continue;
+
+          const tile = currentMap[r][c];
+          if (tile === '#') {
+            const tileX = c * TILE_SIZE;
+            const tileY = r * TILE_SIZE;
+
+            if (isHorizontal) {
+              if (player.vx > 0) {
+                player.x = tileX - player.width;
+              } else if (player.vx < 0) {
+                player.x = tileX + TILE_SIZE;
+              }
+              player.vx = 0;
+            } else {
+              if (player.vy > 0) { // Moving Down
+                player.y = tileY - player.height;
+                if (gravityDir === 1) player.grounded = true;
+              } else if (player.vy < 0) { // Moving Up
+                player.y = tileY + TILE_SIZE;
+                if (gravityDir === -1) player.grounded = true;
+              }
+              player.vy = 0;
+            }
+          }
+        }
+      }
+    }
+
+    function updateMovingPlatforms(dtScale = 1) {
+      movingPlatforms.forEach(plat => {
+        plat.x += plat.vx * dtScale;
+        plat.y += plat.vy * dtScale;
+
+        if (plat.type === 'H') {
+          if (plat.x <= plat.minX || plat.x + plat.width >= plat.maxX) {
+            plat.vx = -plat.vx;
+          }
+        } else if (plat.type === 'V') {
+          if (plat.y <= plat.minY || plat.y + plat.height >= plat.maxY) {
+            plat.vy = -plat.vy;
+          }
+        }
+
+        // Check if player is standing on this platform (wider snap tolerance prevents vertical elevator jitter)
+        const snapTol = Math.max(6, Math.abs(plat.vy * dtScale) + 3);
+        const standingOnPlat =
+          (gravityDir === 1 && Math.abs((player.y + player.height) - plat.y) < snapTol && player.vy >= 0) ||
+          (gravityDir === -1 && Math.abs(player.y - (plat.y + plat.height)) < snapTol && player.vy <= 0);
+
+        const xOverlap = player.x + player.width > plat.x && player.x < plat.x + plat.width;
+
+        if (standingOnPlat && xOverlap) {
+          player.grounded = true;
+          player.vy = 0;
+          if (gravityDir === 1) player.y = plat.y - player.height;
+          else player.y = plat.y + plat.height;
+
+          // Carry player momentum
+          player.x += plat.vx * dtScale;
+        }
+      });
+    }
+
+    /* Spike Hazard Collision Checks */
+    function checkSpikeCollisions() {
+      const pBox = { x: player.x + 3, y: player.y + 3, width: player.width - 6, height: player.height - 6 };
+
+      const leftCol = Math.floor(player.x / TILE_SIZE);
+      const rightCol = Math.floor((player.x + player.width) / TILE_SIZE);
+      const topRow = Math.floor(player.y / TILE_SIZE);
+      const bottomRow = Math.floor((player.y + player.height) / TILE_SIZE);
+
+      for (let r = topRow; r <= bottomRow; r++) {
+        for (let c = leftCol; c <= rightCol; c++) {
+          if (r < 0 || r >= GRID_ROWS || c < 0 || c >= GRID_COLS) continue;
+          const tile = currentMap[r][c];
+
+          if (['S', 'U', 'L', 'R'].includes(tile)) {
+            const tileBox = { x: c * TILE_SIZE + 4, y: r * TILE_SIZE + 4, width: TILE_SIZE - 8, height: TILE_SIZE - 8 };
+            if (isAABBColliding(pBox, tileBox)) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function isAABBColliding(a, b) {
+      return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+      );
+    }
+
+    /* ==========================================
+       7. PLAYER DEATH & LEVEL PROGRESSION
+       ========================================== */
+    function killPlayer() {
+      if (gameState !== 'PLAYING') return;
+      playSound('death');
+      spawnDeathParticles(player.x + player.width / 2, player.y + player.height / 2);
+
+      totalDeaths++;
+      try { localStorage.setItem('gf_total_deaths', String(totalDeaths)); } catch {}
+      document.getElementById('hud-deaths').textContent = totalDeaths;
+
+      gameState = 'DEAD';
+      if (deathTimeoutId) clearTimeout(deathTimeoutId);
+      deathTimeoutId = setTimeout(() => {
+        deathTimeoutId = null;
+        loadLevel(currentLevelIndex);
+        gameState = 'PLAYING';
+      }, 450);
+    }
+
+    function levelCompleted() {
+      if (gameState !== 'PLAYING') return;
+      gameState = 'LEVEL_CLEAR';
+      playSound('win');
+
+      if (currentLevelIndex + 1 > unlockedLevels) {
+        unlockedLevels = Math.min(30, currentLevelIndex + 2);
+        try { localStorage.setItem('gf_unlocked_level', String(unlockedLevels)); } catch {}
+      }
+
+      const clearTime = (levelElapsedMs / 1000).toFixed(1);
+      if (currentLevelIndex + 1 >= 30) {
+        showOverlay('CONGRATULATIONS! 🎉', `Final stage cleared in ${clearTime}s! You mastered all 30 levels!`, 'REPLAY ALL');
+        gameState = 'GAME_WIN';
+      } else {
+        showOverlay(`LEVEL ${currentLevelIndex + 1} PASSED!`, `Cleared in ${clearTime}s! Ready for the next gravity challenge?`, 'NEXT LEVEL ▶');
+      }
+    }
+
+    /* ==========================================
+       8. CANVAS GRAPHICS RENDERER
+       ========================================== */
+    function drawRoundedRect(context, x, y, w, h, r) {
+      const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+      context.beginPath();
+      if (typeof context.roundRect === 'function') {
+        context.roundRect(x, y, w, h, radius);
+        return;
+      }
+      context.moveTo(x + radius, y);
+      context.lineTo(x + w - radius, y);
+      context.quadraticCurveTo(x + w, y, x + w, y + radius);
+      context.lineTo(x + w, y + h - radius);
+      context.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      context.lineTo(x + radius, y + h);
+      context.quadraticCurveTo(x, y + h, x, y + h - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+    }
+
+    function render() {
+      // Clear Canvas Background
+      ctx.fillStyle = '#020617'; // Slate 950
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw Subdued Grid Pattern
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
+      for (let c = 0; c < GRID_COLS; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * TILE_SIZE, 0);
+        ctx.lineTo(c * TILE_SIZE, canvas.height);
+        ctx.stroke();
+      }
+      for (let r = 0; r < GRID_ROWS; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * TILE_SIZE);
+        ctx.lineTo(canvas.width, r * TILE_SIZE);
+        ctx.stroke();
+      }
+
+      // Draw Map Tiles (Walls & Spikes)
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          const tile = currentMap[r][c];
+          const x = c * TILE_SIZE;
+          const y = r * TILE_SIZE;
+
+          if (tile === '#') {
+            // Dark solid block with cyan glow accent
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+          } else if (['S', 'U', 'L', 'R'].includes(tile)) {
+            drawSpike(x, y, tile);
+          }
+        }
+      }
+
+      // Draw Exit Portal / Door
+      if (exitDoor) {
+        ctx.save();
+        ctx.fillStyle = levelKeyCollected ? '#10b981' : '#64748b'; // Emerald if unlocked, slate if locked
+        ctx.shadowColor = levelKeyCollected ? '#10b981' : 'transparent';
+        ctx.shadowBlur = levelKeyCollected ? 15 : 0;
+
+        drawRoundedRect(ctx, exitDoor.x, exitDoor.y, exitDoor.width, exitDoor.height, 6);
+        ctx.fill();
+
+        // Inner portal glow ring
+        ctx.strokeStyle = levelKeyCollected ? '#a7f3d0' : '#475569';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(exitDoor.x + 4, exitDoor.y + 4, exitDoor.width - 8, exitDoor.height - 8);
+        ctx.restore();
+      }
+
+      // Draw Keys / Orbs (supports single & multi-key levels)
+      keyItems.forEach(k => {
+        if (!k.active) return;
+        ctx.save();
+        ctx.fillStyle = '#f59e0b';
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 12;
+
+        ctx.beginPath();
+        ctx.arc(k.x + k.width / 2, k.y + k.height / 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Multi-key progress indicator inside canvas when needed
+      if (keyItems.length > 1) {
+        const collected = keyItems.filter(k => !k.active).length;
+        ctx.save();
+        ctx.fillStyle = levelKeyCollected ? '#10b981' : '#f59e0b';
+        ctx.font = 'bold 11px Orbitron, sans-serif';
+        ctx.fillText(`ORBS ${collected}/${keyItems.length}`, 12, 22);
+        ctx.restore();
+      }
+
+      // Draw Moving Platforms
+      movingPlatforms.forEach(plat => {
+        ctx.save();
+        ctx.fillStyle = '#0284c7'; // Sky blue
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 8;
+        drawRoundedRect(ctx, plat.x, plat.y, plat.width, plat.height, 4);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Draw Particles & Motion Trail
+      drawParticles();
+      player.trail.forEach(t => {
+        if (t.alpha <= 0) return;
+        ctx.fillStyle = `rgba(56, 189, 248, ${Math.max(0, t.alpha * 0.35)})`;
+        drawRoundedRect(ctx, t.x, t.y, player.width, player.height, 5);
+        ctx.fill();
+      });
+
+      // Draw Player Character
+      if (gameState === 'PLAYING' || gameState === 'LEVEL_CLEAR' || gameState === 'PAUSED') {
+        ctx.save();
+        ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+
+        // Smooth visual tilt depending on movement
+        let targetRot = gravityDir === -1 ? Math.PI : 0;
+        ctx.rotate(targetRot);
+
+        // Character body (Glowing Neon Cyan Cube)
+        ctx.fillStyle = '#38bdf8';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 12;
+        drawRoundedRect(ctx, -player.width / 2, -player.height / 2, player.width, player.height, 5);
+        ctx.fill();
+
+        // Face eyes
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-4 + player.eyeOffset, -4, 3, 5);
+        ctx.fillRect(3 + player.eyeOffset, -4, 3, 5);
+
+        ctx.restore();
+      }
+    }
+
+    function drawSpike(x, y, orientation) {
+      ctx.save();
+      ctx.fillStyle = '#f43f5e'; // Vibrant Rose Red hazard
+      ctx.beginPath();
+
+      if (orientation === 'S') { // Spike Up on Floor
+        ctx.moveTo(x, y + TILE_SIZE);
+        ctx.lineTo(x + TILE_SIZE / 2, y + 4);
+        ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE);
+      } else if (orientation === 'U') { // Spike Down on Ceiling
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + TILE_SIZE / 2, y + TILE_SIZE - 4);
+        ctx.lineTo(x + TILE_SIZE, y);
+      } else if (orientation === 'L') { // Spike pointing Left
+        ctx.moveTo(x + TILE_SIZE, y);
+        ctx.lineTo(x + 4, y + TILE_SIZE / 2);
+        ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE);
+      } else if (orientation === 'R') { // Spike pointing Right
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + TILE_SIZE - 4, y + TILE_SIZE / 2);
+        ctx.lineTo(x, y + TILE_SIZE);
+      }
+
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* ==========================================
+       9. GAME LOOP & OVERLAY MANAGEMENT
+       ========================================== */
+    let lastFrameTime = performance.now();
+    function gameLoop(timestamp) {
+      const now = timestamp || performance.now();
+      const dt = now - lastFrameTime;
+      lastFrameTime = now;
+      const dtScale = Number.isFinite(dt) && dt > 0 ? Math.min(2.2, Math.max(0.25, dt / 16.6667)) : 1;
+
+      updatePhysics(dtScale);
+      updateParticles(dtScale);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function showOverlay(title, desc, buttonText) {
+      document.getElementById('overlay-title').textContent = title;
+      document.getElementById('overlay-desc').textContent = desc;
+      document.getElementById('overlay-primary-btn').textContent = buttonText;
+      document.getElementById('overlay-screen').classList.remove('hidden');
+    }
+
+    function hideOverlay() {
+      document.getElementById('overlay-screen').classList.add('hidden');
+    }
+
+    function startLevelFromOverlay() {
+      hideOverlay();
+      if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        return;
+      }
+      if (gameState === 'GAME_WIN') {
+        currentLevelIndex = 0;
+      } else if (gameState === 'LEVEL_CLEAR') {
+        currentLevelIndex = Math.min(29, currentLevelIndex + 1);
+      }
+      loadLevel(currentLevelIndex);
+      gameState = 'PLAYING';
+    }
+
+    function togglePause() {
+      if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        showOverlay('PAUSED', `Level ${currentLevelIndex + 1} paused.`, 'RESUME ▶');
+      } else if (gameState === 'PAUSED') {
+        hideOverlay();
+        gameState = 'PLAYING';
+      }
+    }
+
+    function restartCurrentLevel() {
+      hideOverlay();
+      loadLevel(currentLevelIndex);
+      gameState = 'PLAYING';
+    }
+
+    /* ==========================================
+       10. LEVEL SELECT MODAL SYSTEM
+       ========================================== */
+    function openLevelSelect() {
+      const grid = document.getElementById('level-grid-container');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < 30; i++) {
+        const btn = document.createElement('button');
+        const isUnlocked = (i + 1) <= unlockedLevels;
+
+        btn.className = `h-14 rounded-2xl font-black font-orbitron text-sm flex flex-col items-center justify-center border transition active:scale-95 ${
+          isUnlocked
+            ? 'bg-slate-800 hover:bg-cyan-600/30 border-cyan-500/40 text-cyan-300 shadow'
+            : 'bg-slate-950/60 border-slate-800 text-slate-600 cursor-not-allowed'
+        }`;
+
+        btn.innerHTML = `<span>${i + 1}</span>`;
+
+        if (isUnlocked) {
+          btn.onclick = () => {
+            currentLevelIndex = i;
+            closeLevelSelect();
+            restartCurrentLevel();
+          };
+        } else {
+          btn.disabled = true;
+        }
+
+        grid.appendChild(btn);
+      }
+
+      document.getElementById('level-completion-stats').textContent = `Unlocked: ${unlockedLevels} / 30`;
+      document.getElementById('modal-level-select').classList.remove('hidden');
+    }
+
+    function closeLevelSelect() {
+      document.getElementById('modal-level-select').classList.add('hidden');
+    }
+
+    /* ==========================================
+       11. INPUT LISTENERS (KEYBOARD & TOUCH)
+       ========================================== */
+    const levelModal = document.getElementById('modal-level-select');
+    if (levelModal) {
+      levelModal.addEventListener('click', (e) => {
+        if (e.target === levelModal) closeLevelSelect();
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      initAudio();
+      if (e.key === 'Escape' && levelModal && !levelModal.classList.contains('hidden')) {
+        closeLevelSelect();
+        return;
+      }
+      if (e.key === 'p' || e.key === 'P') {
+        togglePause();
+        return;
+      }
+      if (e.key === 'Enter' && (gameState === 'START' || gameState === 'LEVEL_CLEAR' || gameState === 'GAME_WIN' || gameState === 'PAUSED')) {
+        startLevelFromOverlay();
+        return;
+      }
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        if (!keys.flipPressed) {
+          keys.flipPressed = true;
+          flipGravity();
+        }
+        e.preventDefault();
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        keys.left = true;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        keys.right = true;
+      }
+      if (e.key === 'r' || e.key === 'R') {
+        restartCurrentLevel();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        keys.flipPressed = false;
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        keys.left = false;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        keys.right = false;
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      keys.left = false;
+      keys.right = false;
+      keys.flipPressed = false;
+    });
+
+    const touchFlip = document.getElementById('touch-flip');
+    const touchLeft = document.getElementById('touch-left');
+    const touchRight = document.getElementById('touch-right');
+
+    touchFlip.addEventListener('pointerdown', (e) => { e.preventDefault(); initAudio(); flipGravity(); });
+
+    const bindMoveBtn = (el, keyName) => {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        initAudio();
+        keys[keyName] = true;
+      });
+      const release = () => { keys[keyName] = false; };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('pointerleave', release);
+    };
+    bindMoveBtn(touchLeft, 'left');
+    bindMoveBtn(touchRight, 'right');
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      initAudio();
+      if (gameState === 'PLAYING') {
+        flipGravity();
+      }
+    });
+
+    /* Initialize First Level & Start Render Loop */
+    loadLevel(0);
+    if (new URLSearchParams(window.location.search).get('autostart') === '1') {
+      startLevelFromOverlay();
+    }
+    requestAnimationFrame(gameLoop);
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Prism Light - High Precision Laser Optics Puzzle</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Orbitron', 'sans-serif'],
+          },
+          colors: {
+            laser: {
+              red: '#ff2a5f',
+              green: '#10b981',
+              blue: '#06b6d4',
+              yellow: '#eab308',
+              magenta: '#ec4899',
+              cyan: '#00f0ff',
+              white: '#f8fafc'
+            }
+          },
+          boxShadow: {
+            'glow-cyan': '0 0 25px -2px rgba(6, 182, 212, 0.5)',
+            'glow-magenta': '0 0 25px -2px rgba(236, 72, 153, 0.5)',
+            'glow-emerald': '0 0 25px -2px rgba(16, 185, 129, 0.5)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    .font-display {
+      font-family: 'Orbitron', sans-serif;
+    }
+    
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.8);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(51, 65, 85, 0.8);
+      border-radius: 4px;
+    }
+
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.6);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .glass-card:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.8);
+      border-color: rgba(6, 182, 212, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .glass-card.active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(16, 185, 129, 0.25));
+      border-color: #06b6d4;
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+    }
+
+    canvas {
+      cursor: crosshair;
+    }
+
+    .btn-action {
+      transition: all 0.15s ease;
+    }
+    .btn-action:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500 selection:text-black">
+
+  <header class="h-14 sm:h-16 px-2 sm:px-4 md:px-6 flex items-center justify-between glass-panel border-b border-slate-800/80 z-20 shrink-0 gap-1 sm:gap-3">
+    <!-- Brand Title -->
+    <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+      <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-600 to-indigo-600 flex items-center justify-center shadow-glow-cyan shrink-0">
+        <i class="fa-solid fa-bolt-lightning text-slate-950 text-base sm:text-xl"></i>
+      </div>
+      <div>
+        <h1 class="text-xs sm:text-base font-black tracking-wider font-display text-white flex items-center gap-1 sm:gap-2">
+          PRISM LIGHT <span class="text-[8px] sm:text-[9px] font-sans px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold tracking-normal">2.0</span>
+        </h1>
+        <p class="text-[10px] text-slate-400 font-medium hidden md:block">Reflect, refract, split, filter, and power laser targets</p>
+      </div>
+    </div>
+
+    <!-- Power Target HUD -->
+    <div class="flex items-center space-x-1 sm:space-x-3 bg-slate-900/90 px-2 sm:px-3 py-1 rounded-xl border border-slate-800 shrink-0">
+      <div class="text-[10px] sm:text-xs whitespace-nowrap">
+        <span class="text-slate-400 font-medium hidden sm:inline">Power:</span>
+        <span id="txt-targets-powered" class="font-black text-cyan-400 ml-0.5 sm:ml-1">0 / 0</span>
+      </div>
+      <div class="w-14 sm:w-24 h-2 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700 hidden sm:block">
+        <div id="bar-targets-powered" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <!-- Actions HUD -->
+    <div class="flex items-center space-x-1 sm:space-x-2 shrink-0">
+      <button id="btn-undo" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl glass-card text-slate-300 hover:text-white flex items-center justify-center text-xs sm:text-sm btn-action" title="Undo (Ctrl+Z)">
+        <i class="fa-solid fa-rotate-left"></i>
+      </button>
+      <button id="btn-sound" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl glass-card text-slate-300 hover:text-white flex items-center justify-center text-xs sm:text-sm btn-action" title="Toggle Audio FX">
+        <i class="fa-solid fa-volume-high"></i>
+      </button>
+      <button id="btn-level-menu" class="px-2 sm:px-3 h-8 sm:h-10 rounded-xl glass-card text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-1 btn-action">
+        <i class="fa-solid fa-cubes text-cyan-400"></i> <span class="hidden sm:inline">Levels</span>
+      </button>
+      <button id="btn-reset-level" class="px-2 sm:px-3 h-8 sm:h-10 rounded-xl glass-card text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-1 btn-action" title="Reset Board">
+        <i class="fa-solid fa-arrows-rotate text-amber-400"></i> <span class="hidden sm:inline">Reset</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 min-h-0 relative flex flex-col md:flex-row items-center justify-center bg-slate-950 overflow-hidden">
+
+    <!-- Interactive Canvas Area -->
+    <div id="canvas-wrapper" class="relative flex-1 w-full h-full flex flex-col items-center justify-start md:justify-center p-2 sm:p-4 overflow-hidden">
+      
+      <!-- Level Title Banner -->
+      <div class="w-full max-w-lg mb-1 md:mb-2 glass-panel rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-lg border border-slate-700/60 flex items-center justify-between shrink-0">
+        <div class="flex items-center space-x-2 overflow-hidden">
+          <span id="lvl-badge-id" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 text-[10px] font-bold font-display border border-cyan-500/30 whitespace-nowrap">LVL 1</span>
+          <span id="lvl-title-text" class="text-xs sm:text-sm font-bold text-slate-100 font-display truncate">First Light</span>
+        </div>
+        <div id="lvl-desc-text" class="text-[10px] sm:text-xs font-medium text-slate-400 truncate max-w-[140px] sm:max-w-xs ml-2">Place a mirror to reflect the beam.</div>
+      </div>
+
+      <!-- Canvas Box Container -->
+      <div class="relative flex-1 w-full flex items-center justify-center min-h-0">
+        <!-- Sci-Fi Optical Bench Frame around Canvas -->
+        <div class="relative p-2 sm:p-3 rounded-3xl bg-slate-900/90 border border-slate-800 shadow-2xl flex items-center justify-center max-w-full max-h-full">
+          <!-- Tech Corner Accents -->
+          <div class="absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-cyan-400/70 rounded-tl-sm pointer-events-none"></div>
+          <div class="absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-cyan-400/70 rounded-tr-sm pointer-events-none"></div>
+          <div class="absolute bottom-2 left-2 w-3 h-3 border-b-2 border-l-2 border-cyan-400/70 rounded-bl-sm pointer-events-none"></div>
+          <div class="absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-cyan-400/70 rounded-br-sm pointer-events-none"></div>
+
+          <canvas id="optics-canvas" class="rounded-2xl shadow-inner bg-slate-950 max-w-full max-h-full block"></canvas>
+        </div>
+
+        <!-- Quick Selection Action Bar (desktop overlay only; mobile uses Inspector card below to keep canvas unobstructed) -->
+        <div id="mobile-action-bar" class="hidden md:hidden absolute bottom-3 left-1/2 -translate-x-1/2 glass-panel rounded-2xl px-3 py-1.5 shadow-2xl border border-cyan-500/40 items-center space-x-2 z-20">
+          <button id="btn-mobile-rotate" class="px-3 py-1.5 rounded-xl bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-200 text-xs font-extrabold flex items-center gap-1.5 btn-action border border-cyan-400/50">
+            <i class="fa-solid fa-rotate"></i> Rotate
+          </button>
+          <button id="btn-mobile-remove" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-extrabold flex items-center gap-1.5 btn-action border border-rose-400/60">
+            <i class="fa-solid fa-trash-can"></i> Remove
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Mobile Toolbar / Sidebar -->
+    <aside id="inventory-toolbar" class="w-full md:w-80 h-auto md:h-full glass-panel border-t md:border-t-0 md:border-l border-slate-800/80 p-2 sm:p-3 md:p-4 flex flex-col justify-between shrink-0 z-10 max-h-[44vh] md:max-h-none overflow-y-auto">
+      <div class="space-y-2 md:space-y-3 pr-0.5">
+        <div class="flex justify-between items-center">
+          <h2 class="text-[11px] md:text-xs font-bold uppercase tracking-wider text-slate-400 font-display flex items-center gap-1.5">
+            <i class="fa-solid fa-toolbox text-cyan-400"></i> Optical Gear
+          </h2>
+          <span class="text-[9px] md:text-[10px] text-slate-500 font-semibold">Tap to select/deselect</span>
+        </div>
+
+        <!-- Pointer / Inspect Mode Button (No Tool Selected) -->
+        <button id="btn-deselect-tool" class="w-full py-1.5 px-3 rounded-xl glass-card text-xs font-bold flex items-center justify-between border border-slate-800 text-slate-300 hover:text-white transition-all">
+          <span class="flex items-center gap-2">
+            <i class="fa-solid fa-arrow-pointer text-cyan-400"></i>
+            <span>Inspect / Pointer Mode</span>
+          </span>
+          <span id="badge-pointer-mode" class="text-[9px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-medium">None</span>
+        </button>
+
+        <!-- Inventory Equipment Grid -->
+        <div id="inventory-list" class="grid grid-cols-2 md:grid-cols-1 gap-1.5 md:gap-2">
+          <!-- Inserted dynamically -->
+        </div>
+
+        <!-- Color Filter Selector Submenu (Shows when filter selected) -->
+        <div id="color-picker-container" class="hidden p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="text-[10px] font-bold text-slate-400 mb-1 flex justify-between items-center">
+            <span>FILTER WAVELENGTH:</span>
+            <span id="lbl-filter-color" class="font-extrabold text-rose-400">RED</span>
+          </div>
+          <div class="grid grid-cols-6 gap-1">
+            <button class="btn-color-swatch w-6 h-6 rounded-md bg-rose-500 border-2 border-white ring-2 ring-rose-500/50" data-color="#ff2a5f" data-name="RED"></button>
+            <button class="btn-color-swatch w-6 h-6 rounded-md bg-emerald-500 border-2 border-transparent hover:border-white" data-color="#10b981" data-name="GREEN"></button>
+            <button class="btn-color-swatch w-6 h-6 rounded-md bg-cyan-500 border-2 border-transparent hover:border-white" data-color="#06b6d4" data-name="BLUE"></button>
+            <button class="btn-color-swatch w-6 h-6 rounded-md bg-yellow-400 border-2 border-transparent hover:border-white" data-color="#eab308" data-name="YELLOW"></button>
+            <button class="btn-color-swatch w-6 h-6 rounded-md bg-pink-500 border-2 border-transparent hover:border-white" data-color="#ec4899" data-name="MAGENTA"></button>
+            <button class="btn-color-swatch w-6 h-6 rounded-md bg-cyan-300 border-2 border-transparent hover:border-white" data-color="#00f0ff" data-name="CYAN"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Component Inspector Card -->
+      <div id="selected-tool-info" class="mt-2 md:mt-4 p-2 md:p-3 rounded-xl md:rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+        <div class="flex justify-between items-center text-[11px] md:text-xs">
+          <span class="text-slate-400 font-medium">Selected:</span>
+          <span id="active-tool-name" class="font-bold text-cyan-400 font-display">Flat Mirror</span>
+        </div>
+        <p id="active-tool-desc" class="text-[10px] text-slate-400 leading-tight hidden md:block">Bounces light at 90-degree angles.</p>
+        
+        <div class="flex space-x-2 pt-0.5">
+          <button id="btn-tool-rotate" class="flex-1 py-1.5 rounded-lg glass-card text-[11px] font-bold text-slate-200 hover:text-white flex items-center justify-center gap-1 btn-action">
+            <i class="fa-solid fa-rotate text-cyan-400"></i> Rotate
+          </button>
+          <button id="btn-tool-remove" class="py-1.5 px-3 rounded-lg glass-card text-[11px] font-bold text-rose-400 hover:text-rose-300 flex items-center justify-center gap-1 btn-action" title="Remove component">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Victory / Level Clear Modal -->
+  <div id="modal-victory" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden transition-opacity duration-300 p-4">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 shadow-2xl border border-slate-700/80 text-center relative overflow-hidden">
+      <div class="w-20 h-20 mx-auto mb-3 rounded-3xl bg-gradient-to-tr from-cyan-400 via-emerald-400 to-teal-300 flex items-center justify-center shadow-glow-cyan">
+        <i class="fa-solid fa-trophy text-slate-950 text-4xl"></i>
+      </div>
+
+      <h2 class="text-2xl font-black text-white font-display tracking-wide">TARGET POWERED!</h2>
+      <p id="victory-subtitle" class="text-xs font-medium text-slate-400 mt-1">Optical circuit completed with max efficiency.</p>
+
+      <!-- Animated Star Rating -->
+      <div id="star-rating" class="flex justify-center space-x-2 my-4 text-3xl text-amber-400">
+        <i class="fa-solid fa-star transition-transform duration-300 hover:scale-125"></i>
+        <i class="fa-solid fa-star transition-transform duration-300 hover:scale-125"></i>
+        <i class="fa-solid fa-star transition-transform duration-300 hover:scale-125"></i>
+      </div>
+
+      <div class="bg-slate-900/90 rounded-2xl p-4 my-4 border border-slate-800 space-y-2 text-xs">
+        <div class="flex justify-between text-slate-400">
+          <span>Gear Used:</span>
+          <span id="stat-used-count" class="font-bold text-white">1 / 3</span>
+        </div>
+        <div class="flex justify-between text-slate-400">
+          <span>Optics Rating:</span>
+          <span id="stat-efficiency" class="font-bold text-emerald-400">PERFECT (3 STARS)</span>
+        </div>
+      </div>
+
+      <div class="flex space-x-3 mt-6">
+        <button id="btn-modal-retry" class="flex-1 py-3 rounded-xl glass-card text-xs font-bold text-slate-300 hover:text-white flex items-center justify-center gap-2 btn-action">
+          <i class="fa-solid fa-rotate-right"></i> Retry
+        </button>
+        <button id="btn-modal-next" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-extrabold shadow-glow-cyan flex items-center justify-center gap-2 btn-action">
+          Next Level <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Selection Modal -->
+  <div id="modal-level-select" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden transition-opacity duration-300 p-4">
+    <div class="glass-panel w-full max-w-3xl rounded-3xl p-6 shadow-2xl border border-slate-700/80 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center mb-4 shrink-0">
+        <div>
+          <h2 class="text-xl font-black text-white font-display">Optics Campaign</h2>
+          <p class="text-xs text-slate-400">Select an optical puzzle challenge</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button id="btn-sandbox-mode" class="px-3 py-1.5 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-300 border border-purple-500/40 text-xs font-bold flex items-center gap-1.5 btn-action">
+            <i class="fa-solid fa-vial"></i> Sandbox Mode
+          </button>
+          <button id="btn-close-levels" class="w-8 h-8 rounded-full glass-card text-slate-400 hover:text-white flex items-center justify-center btn-action">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="level-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto pr-1">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* Web Audio API Procedural Sound Synthesizer */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) this.ctx = new AudioContext();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch {
+          this.ctx = null;
+        }
+      }
+
+      playClick() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(700, now);
+        osc.frequency.exponentialRampToValueAtTime(350, now + 0.04);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      }
+
+      playRotate() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(900, now + 0.07);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
+      playWin() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.2, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.35);
+        });
+      }
+    }
+
+    const audio = new SoundEngine();
+
+    // Direction Vectors: 0: Right, 1: Down, 2: Left, 3: Up
+    const DIRS = [
+      { dx: 1, dy: 0 },  // Right
+      { dx: 0, dy: 1 },  // Down
+      { dx: -1, dy: 0 }, // Left
+      { dx: 0, dy: -1 }  // Up
+    ];
+
+    // Optics Component Constants
+    const TYPE_NONE = 'none';
+    const TYPE_WALL = 'wall';
+    const TYPE_EMITTER = 'emitter';
+    const TYPE_TARGET = 'target';
+    const TYPE_MIRROR = 'mirror';       // Flat Mirror
+    const TYPE_SPLITTER = 'splitter';   // 50/50 Beam Splitter
+    const TYPE_FILTER = 'filter';       // Color Filter
+    const TYPE_PRISM = 'prism';         // RGB Prism Disperser / Combiner
+    const TYPE_PORTAL = 'portal';       // Optical Teleport Wormhole
+
+    // Light Color Hex Constants
+    const COLOR_WHITE = '#f8fafc';
+    const COLOR_RED = '#ff2a5f';
+    const COLOR_GREEN = '#10b981';
+    const COLOR_BLUE = '#06b6d4';
+    const COLOR_YELLOW = '#eab308';
+    const COLOR_MAGENTA = '#ec4899';
+    const COLOR_CYAN = '#00f0ff';
+
+    const LEVELS = [
+      {
+        id: 1,
+        title: "Level 1: First Reflection",
+        desc: "Place a mirror and click to rotate it so the laser reflects into the target detector.",
+        gridW: 8,
+        gridH: 8,
+        starThresholds: { three: 1, two: 2 },
+        inventory: { [TYPE_MIRROR]: 2 },
+        fixedGrid: {
+          '1,4': { type: TYPE_EMITTER, dir: 0, color: COLOR_WHITE },
+          '6,1': { type: TYPE_TARGET, dir: 1, reqColor: COLOR_WHITE }
+        }
+      },
+      {
+        id: 2,
+        title: "Level 2: Dual Bounce Barrier",
+        desc: "Guide the light beam around dark wall obstacles using multiple angled mirrors.",
+        gridW: 9,
+        gridH: 9,
+        starThresholds: { three: 3, two: 4 },
+        inventory: { [TYPE_MIRROR]: 4 },
+        fixedGrid: {
+          '1,7': { type: TYPE_EMITTER, dir: 3, color: COLOR_WHITE },
+          '7,1': { type: TYPE_TARGET, dir: 1, reqColor: COLOR_WHITE },
+          '1,4': { type: TYPE_WALL }, '2,4': { type: TYPE_WALL }, '3,4': { type: TYPE_WALL },
+          '4,4': { type: TYPE_WALL }, '5,4': { type: TYPE_WALL }
+        }
+      },
+      {
+        id: 3,
+        title: "Level 3: Beam Splitter",
+        desc: "Split a single beam into two paths to power TWO target sensors simultaneously.",
+        gridW: 9,
+        gridH: 9,
+        starThresholds: { three: 3, two: 4 },
+        inventory: { [TYPE_SPLITTER]: 1, [TYPE_MIRROR]: 3 },
+        fixedGrid: {
+          '1,4': { type: TYPE_EMITTER, dir: 0, color: COLOR_WHITE },
+          '7,1': { type: TYPE_TARGET, dir: 1, reqColor: COLOR_WHITE },
+          '7,7': { type: TYPE_TARGET, dir: 3, reqColor: COLOR_WHITE }
+        }
+      },
+      {
+        id: 4,
+        title: "Level 4: Wavelength Filter",
+        desc: "The target requires pure RED light. Pass white laser light through a Red Color Filter.",
+        gridW: 9,
+        gridH: 9,
+        starThresholds: { three: 2, two: 3 },
+        inventory: { [TYPE_MIRROR]: 2, [TYPE_FILTER]: 2 },
+        fixedGrid: {
+          '1,2': { type: TYPE_EMITTER, dir: 0, color: COLOR_WHITE },
+          '7,7': { type: TYPE_TARGET, dir: 3, reqColor: COLOR_RED }
+        }
+      },
+      {
+        id: 5,
+        title: "Level 5: Prismatic Dispersion",
+        desc: "Pass white laser through an RGB Prism to separate it into Red, Green, and Blue component rays.",
+        gridW: 10,
+        gridH: 10,
+        starThresholds: { three: 3, two: 4 },
+        inventory: { [TYPE_PRISM]: 1, [TYPE_MIRROR]: 3 },
+        fixedGrid: {
+          '1,5': { type: TYPE_EMITTER, dir: 0, color: COLOR_WHITE },
+          '8,2': { type: TYPE_TARGET, dir: 2, reqColor: COLOR_RED },
+          '8,5': { type: TYPE_TARGET, dir: 2, reqColor: COLOR_GREEN },
+          '8,8': { type: TYPE_TARGET, dir: 2, reqColor: COLOR_BLUE }
+        }
+      },
+      {
+        id: 6,
+        title: "Level 6: Wormhole Optics",
+        desc: "Teleport laser beams across distance barriers using matched Optical Portals.",
+        gridW: 10,
+        gridH: 10,
+        starThresholds: { three: 3, two: 4 },
+        inventory: { [TYPE_MIRROR]: 3 },
+        fixedGrid: {
+          '1,2': { type: TYPE_EMITTER, dir: 0, color: COLOR_WHITE },
+          '3,2': { type: TYPE_PORTAL, portalId: 1, pairKey: '7,8' },
+          '7,8': { type: TYPE_PORTAL, portalId: 1, pairKey: '3,2' },
+          '1,8': { type: TYPE_TARGET, reqColor: COLOR_WHITE },
+          '4,1': { type: TYPE_WALL }, '4,2': { type: TYPE_WALL }, '4,3': { type: TYPE_WALL }
+        }
+      },
+      {
+        id: 7,
+        title: "Level 7: Precision Matrix",
+        desc: "Combine beam splitters, mirrors, and wavelength filters to route exact color light.",
+        gridW: 11,
+        gridH: 11,
+        starThresholds: { three: 4, two: 5 },
+        inventory: { [TYPE_SPLITTER]: 1, [TYPE_MIRROR]: 4, [TYPE_FILTER]: 2 },
+        fixedGrid: {
+          '1,2': { type: TYPE_EMITTER, dir: 0, color: COLOR_WHITE },
+          '9,2': { type: TYPE_TARGET, reqColor: COLOR_GREEN },
+          '9,9': { type: TYPE_TARGET, reqColor: COLOR_BLUE },
+          '5,5': { type: TYPE_WALL }
+        }
+      }
+    ];
+
+    // State Variables
+    let currentLevelIdx = 0;
+    let gridW = 8;
+    let gridH = 8;
+    let grid = {};
+    let inventory = {};
+    let selectedTool = null; // Default to no tool selected (Inspect mode)
+    let selectedFilterColor = COLOR_RED;
+    let selectedCell = null;
+    let hoverCell = null;
+    let logicalW = 600;
+    let logicalH = 600;
+
+    let calculatedRaySegments = [];
+    let particleList = [];
+    let targetStates = {};
+    let isLevelComplete = false;
+    let victoryTimerId = null;
+    let moveHistory = [];
+    let isSandboxMode = false;
+    let savedStars = {};
+    try {
+      savedStars = JSON.parse(localStorage.getItem('prism_light_stars') || '{}') || {};
+    } catch {
+      savedStars = {};
+    }
+
+    // DOM Elements
+    const canvas = document.getElementById('optics-canvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+
+    const txtTargetsPowered = document.getElementById('txt-targets-powered');
+    const barTargetsPowered = document.getElementById('bar-targets-powered');
+    const lvlTitleText = document.getElementById('lvl-title-text');
+    const lvlDescText = document.getElementById('lvl-desc-text');
+    const lvlBadgeId = document.getElementById('lvl-badge-id');
+    const inventoryList = document.getElementById('inventory-list');
+    const colorPickerContainer = document.getElementById('color-picker-container');
+
+    function gridToPixel(gx, gy) {
+      const cellW = (logicalW || canvas.width) / gridW;
+      const cellH = (logicalH || canvas.height) / gridH;
+      return {
+        x: (gx + 0.5) * cellW,
+        y: (gy + 0.5) * cellH,
+        cellW, cellH
+      };
+    }
+
+    function pixelToGrid(px, py) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = gridW / rect.width;
+      const scaleY = gridH / rect.height;
+      const gx = Math.floor((px - rect.left) * scaleX);
+      const gy = Math.floor((py - rect.top) * scaleY);
+      return { gx, gy };
+    }
+
+    function saveHistory() {
+      moveHistory.push({
+        grid: JSON.parse(JSON.stringify(grid)),
+        inventory: JSON.parse(JSON.stringify(inventory))
+      });
+      if (moveHistory.length > 20) moveHistory.shift();
+    }
+
+    function undoMove() {
+      if (moveHistory.length > 0) {
+        const state = moveHistory.pop();
+        grid = state.grid;
+        inventory = state.inventory;
+        audio.playClick();
+        renderInventoryUI();
+        recalculateOptics();
+      }
+    }
+
+    function loadLevel(idx) {
+      if (victoryTimerId) {
+        clearTimeout(victoryTimerId);
+        victoryTimerId = null;
+      }
+      currentLevelIdx = idx;
+      isSandboxMode = false;
+      const lvl = LEVELS[idx];
+      gridW = lvl.gridW;
+      gridH = lvl.gridH;
+      grid = {};
+      moveHistory = [];
+      selectedCell = null;
+      isLevelComplete = false;
+      document.getElementById('mobile-action-bar')?.classList.add('hidden');
+      document.getElementById('mobile-action-bar')?.classList.remove('flex');
+
+      lvlBadgeId.textContent = `LEVEL ${lvl.id}`;
+      lvlTitleText.textContent = lvl.title.split(':')[1] || lvl.title;
+      lvlDescText.textContent = lvl.desc;
+
+      inventory = JSON.parse(JSON.stringify(lvl.inventory));
+
+      Object.keys(lvl.fixedGrid).forEach(key => {
+        grid[key] = {
+          ...lvl.fixedGrid[key],
+          isFixed: true,
+          rot: lvl.fixedGrid[key].rot || 0
+        };
+      });
+
+      selectedTool = null; // No tool selected by default
+
+      renderInventoryUI();
+      recalculateOptics();
+      resizeCanvas();
+    }
+
+    function startSandboxMode() {
+      isSandboxMode = true;
+      gridW = 12;
+      gridH = 12;
+      grid = {};
+      moveHistory = [];
+      isLevelComplete = false;
+
+      lvlBadgeId.textContent = `SANDBOX`;
+      lvlTitleText.textContent = `Optics Lab Sandbox`;
+      lvlDescText.textContent = `Freeform experimental optics mode. Place emitters, targets, splitters, and mirrors freely.`;
+
+      inventory = {
+        [TYPE_EMITTER]: 99,
+        [TYPE_TARGET]: 99,
+        [TYPE_MIRROR]: 99,
+        [TYPE_SPLITTER]: 99,
+        [TYPE_FILTER]: 99,
+        [TYPE_PRISM]: 99,
+        [TYPE_WALL]: 99
+      };
+
+      selectedTool = TYPE_MIRROR;
+      renderInventoryUI();
+      recalculateOptics();
+      resizeCanvas();
+    }
+
+    function renderInventoryUI() {
+      inventoryList.innerHTML = '';
+
+      const btnDeselect = document.getElementById('btn-deselect-tool');
+      const badgePointer = document.getElementById('badge-pointer-mode');
+      if (btnDeselect && badgePointer) {
+        if (selectedTool === null) {
+          btnDeselect.classList.add('active', 'border-cyan-400');
+          badgePointer.textContent = 'Active';
+          badgePointer.className = 'text-[9px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30';
+        } else {
+          btnDeselect.classList.remove('active', 'border-cyan-400');
+          badgePointer.textContent = 'None';
+          badgePointer.className = 'text-[9px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-medium';
+        }
+      }
+
+      const toolDefs = [
+        { type: TYPE_MIRROR, name: 'Mirror', icon: 'fa-vector-square', desc: 'Reflects laser light at 90° angle.' },
+        { type: TYPE_SPLITTER, name: 'Beam Splitter', icon: 'fa-diagram-split', desc: 'Divides beam into two 50% rays.' },
+        { type: TYPE_FILTER, name: 'Color Filter', icon: 'fa-filter', desc: 'Allows specific light wavelengths through.' },
+        { type: TYPE_PRISM, name: 'RGB Prism', icon: 'fa-play', desc: 'Disperses white light into RGB spectrum.' }
+      ];
+
+      if (isSandboxMode) {
+        toolDefs.unshift(
+          { type: TYPE_EMITTER, name: 'Laser Emitter', icon: 'fa-bolt', desc: 'Emits laser light beam.' },
+          { type: TYPE_TARGET, name: 'Target Detector', icon: 'fa-bullseye', desc: 'Requires light input to power.' },
+          { type: TYPE_WALL, name: 'Dark Wall', icon: 'fa-square', desc: 'Blocks all laser beams.' }
+        );
+      }
+
+      toolDefs.forEach(tool => {
+        if (inventory[tool.type] === undefined) return;
+
+        const countText = inventory[tool.type] >= 90 ? '∞' : inventory[tool.type];
+        const isSelected = selectedTool === tool.type;
+
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-xl glass-card cursor-pointer flex items-center justify-between border ${isSelected ? 'active border-cyan-400' : 'border-slate-800'}`;
+        
+        card.innerHTML = `
+          <div class="flex items-center space-x-2.5">
+            <div class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-cyan-400 text-xs">
+              <i class="fa-solid ${tool.icon}"></i>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-white">${tool.name}</div>
+              <div class="text-[9px] text-slate-400 hidden sm:block">${tool.desc}</div>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 text-xs font-extrabold rounded-full bg-slate-800 text-cyan-400 border border-slate-700">${countText}</span>
+        `;
+
+        card.addEventListener('click', () => {
+          // Toggle selection: re-clicking selected tool deselects it
+          if (selectedTool === tool.type) {
+            selectedTool = null;
+          } else {
+            selectedTool = tool.type;
+          }
+          audio.playClick();
+          renderInventoryUI();
+          updateActiveToolInfo();
+        });
+
+        inventoryList.appendChild(card);
+      });
+
+      if (selectedTool === TYPE_FILTER) {
+        colorPickerContainer.classList.remove('hidden');
+      } else {
+        colorPickerContainer.classList.add('hidden');
+      }
+
+      updateActiveToolInfo();
+    }
+
+    const FILTER_CYCLE = [
+      { color: COLOR_RED, name: 'RED' },
+      { color: COLOR_GREEN, name: 'GREEN' },
+      { color: COLOR_BLUE, name: 'BLUE' },
+      { color: COLOR_YELLOW, name: 'YELLOW' },
+      { color: COLOR_MAGENTA, name: 'MAGENTA' },
+      { color: COLOR_CYAN, name: 'CYAN' }
+    ];
+
+    function cycleComponent(cell) {
+      if (cell.type === TYPE_EMITTER) {
+        cell.dir = ((cell.dir || 0) + 1) % 4;
+      } else if (cell.type === TYPE_FILTER) {
+        const idx = FILTER_CYCLE.findIndex(f => f.color === cell.color);
+        const next = FILTER_CYCLE[(idx + 1) % FILTER_CYCLE.length];
+        cell.color = next.color;
+        selectedFilterColor = next.color;
+        const nameSpan = document.getElementById('lbl-filter-color');
+        if (nameSpan) nameSpan.textContent = next.name;
+      } else {
+        cell.rot = ((cell.rot || 0) + 1) % 2;
+      }
+    }
+
+    function updateActiveToolInfo() {
+      const activeName = document.getElementById('active-tool-name');
+      const activeDesc = document.getElementById('active-tool-desc');
+      const rotateBtn = document.getElementById('btn-tool-rotate');
+
+      const names = {
+        [TYPE_MIRROR]: 'Flat Mirror (45° / 135°)',
+        [TYPE_SPLITTER]: '50/50 Beam Splitter',
+        [TYPE_FILTER]: 'Wavelength Color Filter',
+        [TYPE_PRISM]: 'Refractive RGB Prism',
+        [TYPE_EMITTER]: 'Laser Ray Emitter',
+        [TYPE_TARGET]: 'Target Sensor Detector',
+        [TYPE_WALL]: 'Absorptive Dark Wall',
+        [TYPE_PORTAL]: 'Optical Portal'
+      };
+
+      const descs = {
+        [TYPE_MIRROR]: 'Reflects light rays. Tap placed component to rotate angle.',
+        [TYPE_SPLITTER]: 'Splits incoming ray into a straight pass-through and a reflected ray.',
+        [TYPE_FILTER]: 'Tap placed filter to cycle wavelength color (R/G/B/Y/M/C).',
+        [TYPE_PRISM]: 'Splits white light into Red, Green, and Blue component beams.',
+        [TYPE_EMITTER]: 'Generates continuous high-energy laser beam.',
+        [TYPE_TARGET]: 'Requires incoming laser beam to activate circuit.',
+        [TYPE_WALL]: 'Opaque obstacle that completely absorbs laser light.',
+        [TYPE_PORTAL]: 'Teleports laser beams to its paired portal.'
+      };
+
+      const selObj = selectedCell ? grid[`${selectedCell.x},${selectedCell.y}`] : null;
+      const focusType = selectedTool === null && selObj ? selObj.type : selectedTool;
+
+      if (rotateBtn) {
+        rotateBtn.innerHTML = focusType === TYPE_FILTER
+          ? '<i class="fa-solid fa-palette text-cyan-400"></i> Cycle Color'
+          : '<i class="fa-solid fa-rotate text-cyan-400"></i> Rotate';
+      }
+
+      if (!focusType) {
+        if (activeName) activeName.textContent = 'Pointer Mode';
+        if (activeDesc) activeDesc.textContent = 'No component equipped. Tap placed items to rotate or cycle color.';
+        return;
+      }
+
+      if (activeName) activeName.textContent = names[focusType] || 'Component';
+      if (activeDesc) activeDesc.textContent = descs[focusType] || '';
+    }
+
+    function recalculateOptics() {
+      calculatedRaySegments = [];
+      targetStates = {};
+      let laserNodes = [];
+
+      let totalTargets = 0;
+      Object.keys(grid).forEach(key => {
+        if (grid[key].type === TYPE_TARGET) {
+          totalTargets++;
+          targetStates[key] = false;
+        }
+      });
+
+      let rayQueue = [];
+
+      Object.keys(grid).forEach(key => {
+        const cell = grid[key];
+        if (cell.type === TYPE_EMITTER) {
+          const [gx, gy] = key.split(',').map(Number);
+          const dir = DIRS[cell.dir || 0];
+          rayQueue.push({
+            gx, gy,
+            dx: dir.dx, dy: dir.dy,
+            color: cell.color || COLOR_WHITE,
+            intensity: 1.0,
+            depth: 0
+          });
+        }
+      });
+
+      const maxBounces = 50; const visitedRays = new Set();
+
+      while (rayQueue.length > 0) {
+        const ray = rayQueue.shift();
+        if (ray.depth > maxBounces) continue; const raySig = `${ray.gx},${ray.gy},${ray.dx},${ray.dy},${ray.color}`; if (visitedRays.has(raySig)) continue; visitedRays.add(raySig);
+
+        let curX = ray.gx;
+        let curY = ray.gy;
+        let dx = ray.dx;
+        let dy = ray.dy;
+
+        let startPt = gridToPixel(curX, curY);
+
+        while (true) {
+          let nextX = curX + dx;
+          let nextY = curY + dy;
+
+          // Clean exit at exact grid edge boundary cell center
+          if (nextX < 0 || nextX >= gridW || nextY < 0 || nextY >= gridH) {
+            calculatedRaySegments.push({
+              x1: startPt.x, y1: startPt.y,
+              x2: startPt.x + dx * (logicalW / gridW) * 0.5,
+              y2: startPt.y + dy * (logicalH / gridH) * 0.5,
+              color: ray.color, intensity: ray.intensity
+            });
+            break;
+          }
+
+          curX = nextX;
+          curY = nextY;
+          let endPt = gridToPixel(curX, curY);
+
+          // Push laser ray segment for this step across empty or occupied grid cell
+          calculatedRaySegments.push({
+            x1: startPt.x, y1: startPt.y,
+            x2: endPt.x, y2: endPt.y,
+            color: ray.color, intensity: ray.intensity
+          });
+
+          const cellKey = `${curX},${curY}`;
+          const cell = grid[cellKey];
+
+          if (cell) {
+            laserNodes.push({ x: endPt.x, y: endPt.y, color: ray.color, type: cell.type });
+
+            if (cell.type === TYPE_WALL) {
+              break;
+            } else if (cell.type === TYPE_TARGET) {
+              if (!cell.reqColor || cell.reqColor === COLOR_WHITE || ray.color === cell.reqColor) {
+                targetStates[cellKey] = true;
+              }
+              break;
+            } else if (cell.type === TYPE_PORTAL) {
+              if (cell.pairKey && grid[cell.pairKey]) {
+                const [px, py] = cell.pairKey.split(',').map(Number);
+                rayQueue.push({
+                  gx: px, gy: py,
+                  dx, dy,
+                  color: ray.color,
+                  intensity: ray.intensity,
+                  depth: ray.depth + 1
+                });
+              }
+              break;
+            } else if (cell.type === TYPE_MIRROR) {
+              const rot = (cell.rot || 0) % 2;
+              let newDx = 0, newDy = 0;
+
+              if (rot === 0) { // "/" Mirror
+                if (dx === 1 && dy === 0) { newDx = 0; newDy = -1; }
+                else if (dx === -1 && dy === 0) { newDx = 0; newDy = 1; }
+                else if (dx === 0 && dy === 1) { newDx = -1; newDy = 0; }
+                else if (dx === 0 && dy === -1) { newDx = 1; newDy = 0; }
+              } else { // "\" Mirror
+                if (dx === 1 && dy === 0) { newDx = 0; newDy = 1; }
+                else if (dx === -1 && dy === 0) { newDx = 0; newDy = -1; }
+                else if (dx === 0 && dy === 1) { newDx = 1; newDy = 0; }
+                else if (dx === 0 && dy === -1) { newDx = -1; newDy = 0; }
+              }
+
+              rayQueue.push({
+                gx: curX, gy: curY,
+                dx: newDx, dy: newDy,
+                color: ray.color,
+                intensity: ray.intensity,
+                depth: ray.depth + 1
+              });
+              break;
+            } else if (cell.type === TYPE_SPLITTER) {
+              const rot = (cell.rot || 0) % 2;
+              let refDx = 0, refDy = 0;
+
+              if (rot === 0) {
+                if (dx === 1) { refDx = 0; refDy = -1; }
+                else if (dx === -1) { refDx = 0; refDy = 1; }
+                else if (dy === 1) { refDx = -1; refDy = 0; }
+                else if (dy === -1) { refDx = 1; refDy = 0; }
+              } else {
+                if (dx === 1) { refDx = 0; refDy = 1; }
+                else if (dx === -1) { refDx = 0; refDy = -1; }
+                else if (dy === 1) { refDx = 1; refDy = 0; }
+                else if (dy === -1) { refDx = -1; refDy = 0; }
+              }
+
+              rayQueue.push({ gx: curX, gy: curY, dx, dy, color: ray.color, intensity: ray.intensity * 0.7, depth: ray.depth + 1 });
+              rayQueue.push({ gx: curX, gy: curY, dx: refDx, dy: refDy, color: ray.color, intensity: ray.intensity * 0.7, depth: ray.depth + 1 });
+              break;
+            } else if (cell.type === TYPE_FILTER) {
+              const filterColor = cell.color || COLOR_RED;
+              if (ray.color === COLOR_WHITE || ray.color === filterColor) {
+                rayQueue.push({ gx: curX, gy: curY, dx, dy, color: filterColor, intensity: ray.intensity, depth: ray.depth + 1 });
+              }
+              break;
+            } else if (cell.type === TYPE_PRISM) {
+              if (ray.color === COLOR_WHITE) {
+                const redDir = { dx: ray.dy, dy: -ray.dx };
+                const blueDir = { dx: -ray.dy, dy: ray.dx };
+
+                rayQueue.push({ gx: curX, gy: curY, dx, dy, color: COLOR_GREEN, intensity: 1.0, depth: ray.depth + 1 });
+                rayQueue.push({ gx: curX, gy: curY, dx: redDir.dx, dy: redDir.dy, color: COLOR_RED, intensity: 1.0, depth: ray.depth + 1 });
+                rayQueue.push({ gx: curX, gy: curY, dx: blueDir.dx, dy: blueDir.dy, color: COLOR_BLUE, intensity: 1.0, depth: ray.depth + 1 });
+              }
+              break;
+            }
+          }
+
+          startPt = endPt;
+        }
+      }
+
+      window.activeLaserNodes = laserNodes;
+
+      // Check Victory Condition
+      let poweredCount = 0;
+      Object.keys(targetStates).forEach(k => {
+        if (targetStates[k]) poweredCount++;
+      });
+
+      txtTargetsPowered.textContent = `${poweredCount} / ${totalTargets}`;
+      barTargetsPowered.style.width = totalTargets > 0 ? `${(poweredCount / totalTargets) * 100}%` : '0%';
+
+      if (totalTargets > 0 && poweredCount === totalTargets && !isLevelComplete && !isSandboxMode) {
+        isLevelComplete = true;
+        audio.playWin();
+        victoryTimerId = setTimeout(() => {
+          victoryTimerId = null;
+          showVictoryModal();
+        }, 500);
+      }
+    }
+
+    function updateParticles() {
+      // Capped maximum particles to prevent GPU load
+      if (calculatedRaySegments.length > 0 && particleList.length < 20 && Math.random() < 0.3) {
+        const ray = calculatedRaySegments[Math.floor(Math.random() * calculatedRaySegments.length)];
+        const progress = Math.random();
+        particleList.push({
+          x: ray.x1 + (ray.x2 - ray.x1) * progress,
+          y: ray.y1 + (ray.y2 - ray.y1) * progress,
+          vx: (ray.x2 - ray.x1) * 0.015,
+          vy: (ray.y2 - ray.y1) * 0.015,
+          color: ray.color,
+          life: 1.0,
+          decay: 0.04 + Math.random() * 0.04
+        });
+      }
+
+      for (let i = particleList.length - 1; i >= 0; i--) {
+        const p = particleList[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particleList.splice(i, 1);
+        }
+      }
+    }
+
+    function renderCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, logicalW, logicalH);
+
+      const cellW = logicalW / gridW;
+      const cellH = logicalH / gridH;
+
+      // 1. Grid Background
+      ctx.fillStyle = '#090f1e';
+      ctx.fillRect(0, 0, logicalW, logicalH);
+
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x <= gridW; x++) {
+        const px = Math.floor(x * cellW) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, logicalH);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y <= gridH; y++) {
+        const py = Math.floor(y * cellH) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(0, py);
+        ctx.lineTo(logicalW, py);
+        ctx.stroke();
+      }
+
+      // 2. Hover / Ghost Tool Placement Preview (Only when tool is equipped)
+      if (selectedTool && hoverCell && (!grid[`${hoverCell.x},${hoverCell.y}`])) {
+        const hx = hoverCell.x * cellW;
+        const hy = hoverCell.y * cellH;
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.12)';
+        ctx.fillRect(hx, hy, cellW, cellH);
+        ctx.strokeStyle = 'rgba(6, 182, 212, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(hx + 2, hy + 2, cellW - 4, cellH - 4);
+      }
+
+      if (selectedCell) {
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(selectedCell.x * cellW + 1, selectedCell.y * cellH + 1, cellW - 2, cellH - 2);
+      }
+
+      // 3. Optical Grid Components (Lightweight rendering without heavy shadows)
+      for (let y = 0; y < gridH; y++) {
+        for (let x = 0; x < gridW; x++) {
+          const key = `${x},${y}`;
+          const cell = grid[key];
+          if (!cell) continue;
+
+          const px = (x + 0.5) * cellW;
+          const py = (y + 0.5) * cellH;
+
+          ctx.save();
+          ctx.translate(px, py);
+
+          if (cell.type === TYPE_WALL) {
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2;
+            ctx.fillRect(-cellW * 0.44, -cellH * 0.44, cellW * 0.88, cellH * 0.88);
+            ctx.strokeRect(-cellW * 0.44, -cellH * 0.44, cellW * 0.88, cellH * 0.88);
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(-cellW * 0.35, cellH * 0.35);
+            ctx.lineTo(cellW * 0.35, -cellH * 0.35);
+            ctx.stroke();
+          } else if (cell.type === TYPE_EMITTER) {
+            const dir = DIRS[cell.dir || 0];
+            const angle = Math.atan2(dir.dy, dir.dx);
+            ctx.rotate(angle);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.fillRect(-cellW * 0.38, -cellH * 0.3, cellW * 0.55, cellH * 0.6);
+            ctx.strokeRect(-cellW * 0.38, -cellH * 0.3, cellW * 0.55, cellH * 0.6);
+
+            ctx.fillStyle = cell.color || COLOR_WHITE;
+            ctx.beginPath();
+            ctx.arc(cellW * 0.15, 0, Math.max(0.1, cellH * 0.18), 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#06b6d4';
+            ctx.fillRect(cellW * 0.17, -cellH * 0.1, cellW * 0.15, cellH * 0.2);
+          } else if (cell.type === TYPE_TARGET) {
+            const isPowered = targetStates[key];
+            const targetColor = cell.reqColor || COLOR_WHITE;
+
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = isPowered ? targetColor : '#475569';
+            ctx.lineWidth = isPowered ? 3 : 2;
+
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(0.1, cellW * 0.36), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = targetColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(0.1, cellW * 0.24), 0, Math.PI * 2);
+            ctx.stroke();
+
+            if (isPowered) {
+              ctx.fillStyle = targetColor;
+              ctx.beginPath();
+              ctx.arc(0, 0, Math.max(0.1, cellW * 0.16), 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+              ctx.beginPath();
+              ctx.arc(0, 0, Math.max(0.1, cellW * 0.1), 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Colorblind-friendly wavelength letter tag
+            const tagMap = { [COLOR_RED]: 'R', [COLOR_GREEN]: 'G', [COLOR_BLUE]: 'B', [COLOR_YELLOW]: 'Y', [COLOR_MAGENTA]: 'M', [COLOR_CYAN]: 'C' };
+            const tag = tagMap[targetColor];
+            if (tag) {
+              ctx.fillStyle = '#e2e8f0';
+              ctx.font = `bold ${Math.max(8, Math.floor(cellW * 0.24))}px Inter, sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(tag, cellW * 0.3, -cellH * 0.3);
+            }
+          } else if (cell.type === TYPE_PORTAL) {
+            ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, Math.max(0.1, cellW * 0.35), Math.max(0.1, cellH * 0.35), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#a855f7';
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(0.1, cellW * 0.1), 0, Math.PI * 2);
+            ctx.fill();
+          } else if (cell.type === TYPE_MIRROR) {
+            const rot = (cell.rot || 0) % 2;
+            const len = cellW * 0.42;
+
+            ctx.strokeStyle = '#06b6d4';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            if (rot === 0) {
+              ctx.moveTo(-len, len);
+              ctx.lineTo(len, -len);
+            } else {
+              ctx.moveTo(-len, -len);
+              ctx.lineTo(len, len);
+            }
+            ctx.stroke();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          } else if (cell.type === TYPE_SPLITTER) {
+            const rot = (cell.rot || 0) % 2;
+            const len = cellW * 0.38;
+
+            ctx.fillStyle = 'rgba(168, 85, 247, 0.15)';
+            ctx.strokeStyle = '#a855f7';
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(-cellW * 0.36, -cellH * 0.36, cellW * 0.72, cellH * 0.72);
+            ctx.strokeRect(-cellW * 0.36, -cellH * 0.36, cellW * 0.72, cellH * 0.72);
+
+            ctx.strokeStyle = '#ec4899';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            if (rot === 0) {
+              ctx.moveTo(-len, len);
+              ctx.lineTo(len, -len);
+            } else {
+              ctx.moveTo(-len, -len);
+              ctx.lineTo(len, len);
+            }
+            ctx.stroke();
+          } else if (cell.type === TYPE_FILTER) {
+            ctx.fillStyle = cell.color || COLOR_RED;
+            ctx.globalAlpha = 0.7;
+            ctx.fillRect(-cellW * 0.36, -cellH * 0.36, cellW * 0.72, cellH * 0.72);
+            ctx.globalAlpha = 1.0;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-cellW * 0.36, -cellH * 0.36, cellW * 0.72, cellH * 0.72);
+          } else if (cell.type === TYPE_PRISM) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(0, -cellH * 0.35);
+            ctx.lineTo(cellW * 0.35, cellH * 0.35);
+            ctx.lineTo(-cellW * 0.35, cellH * 0.35);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      // 4. Low-GPU Efficient Laser Rays Drawing
+      ctx.save();
+
+      const animOffset = (Date.now() / 40) % 24;
+
+      calculatedRaySegments.forEach(ray => {
+        // Pass A: Outer Laser Beam Glow
+        ctx.strokeStyle = ray.color || COLOR_WHITE;
+        ctx.lineWidth = 6 * ray.intensity;
+        ctx.globalAlpha = 0.3;
+        ctx.beginPath();
+        ctx.moveTo(ray.x1, ray.y1);
+        ctx.lineTo(ray.x2, ray.y2);
+        ctx.stroke();
+
+        // Pass B: Solid Core Beam
+        ctx.globalAlpha = 0.95;
+        ctx.lineWidth = 2.5 * ray.intensity;
+        ctx.stroke();
+
+        // Pass C: Flow Indicators
+        const dx = ray.x2 - ray.x1;
+        const dy = ray.y2 - ray.y1;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > 18) {
+          const angle = Math.atan2(dy, dx);
+          const arrowSpacing = Math.max(30, cellW * 0.8);
+          const arrowSize = Math.min(5, cellW * 0.14);
+
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+
+          let p = (animOffset) % arrowSpacing;
+          while (p < dist) {
+            if (p > 8 && p < dist - 8) {
+              const ax = ray.x1 + (dx / dist) * p;
+              const ay = ray.y1 + (dy / dist) * p;
+
+              ctx.save();
+              ctx.translate(ax, ay);
+              ctx.rotate(angle);
+
+              ctx.beginPath();
+              ctx.moveTo(arrowSize, 0);
+              ctx.lineTo(-arrowSize, -arrowSize * 0.7);
+              ctx.lineTo(-arrowSize * 0.5, 0);
+              ctx.lineTo(-arrowSize, arrowSize * 0.7);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.restore();
+            }
+            p += arrowSpacing;
+          }
+          ctx.restore();
+        }
+      });
+
+      // 5. Impact Center Dots
+      if (window.activeLaserNodes) {
+        window.activeLaserNodes.forEach(node => {
+          ctx.save();
+          ctx.fillStyle = node.color || COLOR_WHITE;
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      ctx.restore();
+
+      // 6. Light Particles
+      particleList.forEach(p => {
+        ctx.save();
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.life;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function showVictoryModal() {
+      const lvl = LEVELS[currentLevelIdx];
+      const modal = document.getElementById('modal-victory');
+      if (!modal) return;
+
+      let placedCount = 0;
+      Object.keys(grid).forEach(key => {
+        if (!grid[key].isFixed) placedCount++;
+      });
+
+      let stars = 1;
+      if (lvl && lvl.starThresholds) {
+        if (placedCount <= lvl.starThresholds.three) stars = 3;
+        else if (placedCount <= lvl.starThresholds.two) stars = 2;
+      } else {
+        stars = 3;
+      }
+
+      if (lvl) {
+        const prev = savedStars[lvl.id] || 0;
+        if (stars > prev) {
+          savedStars[lvl.id] = stars;
+          try { localStorage.setItem('prism_light_stars', JSON.stringify(savedStars)); } catch {}
+        }
+      }
+
+      const starContainer = document.getElementById('star-rating');
+      if (starContainer) {
+        starContainer.innerHTML = '';
+        for (let i = 0; i < 3; i++) {
+          const star = document.createElement('i');
+          star.className = i < stars ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-600';
+          starContainer.appendChild(star);
+        }
+      }
+
+      const statUsed = document.getElementById('stat-used-count');
+      if (statUsed) statUsed.textContent = `${placedCount} placed`;
+
+      const statEff = document.getElementById('stat-efficiency');
+      if (statEff) {
+        statEff.textContent = stars === 3 ? 'PERFECT (3 STARS)' : (stars === 2 ? 'GREAT (2 STARS)' : 'CLEARED (1 STAR)');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function renderLevelGrid() {
+      const levelGrid = document.getElementById('level-grid');
+      if (!levelGrid) return;
+      levelGrid.innerHTML = '';
+
+      LEVELS.forEach((lvl, idx) => {
+        const earned = savedStars[lvl.id] || 0;
+        let starHtml = '';
+        for (let s = 0; s < 3; s++) {
+          starHtml += s < earned
+            ? '<i class="fa-solid fa-star text-amber-400"></i>'
+            : '<i class="fa-regular fa-star text-slate-600"></i>';
+        }
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-2xl glass-card cursor-pointer flex flex-col justify-between border ${idx === currentLevelIdx && !isSandboxMode ? 'border-cyan-400 active' : 'border-slate-800'}`;
+        card.innerHTML = `
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-[10px] font-bold font-display px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">LEVEL ${lvl.id}</span>
+              <div class="text-xs flex gap-0.5">${starHtml}</div>
+            </div>
+            <h3 class="text-sm font-bold text-white mb-1 font-display">${lvl.title.split(':')[1] || lvl.title}</h3>
+            <p class="text-[11px] text-slate-400 line-clamp-2">${lvl.desc}</p>
+          </div>
+          <button class="mt-3 py-1.5 w-full rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300 border border-slate-700">Play Level</button>
+        `;
+        card.addEventListener('click', () => {
+          loadLevel(idx);
+          document.getElementById('modal-level-select').classList.add('hidden');
+          audio.playClick();
+        });
+        levelGrid.appendChild(card);
+      });
+    }
+
+    function setupInteractions() {
+      canvas.style.touchAction = 'none';
+
+      const btnDeselectTool = document.getElementById('btn-deselect-tool');
+      if (btnDeselectTool) {
+        btnDeselectTool.addEventListener('click', () => {
+          selectedTool = null;
+          audio.playClick();
+          renderInventoryUI();
+          updateActiveToolInfo();
+        });
+      }
+
+      const mobileActionBar = document.getElementById('mobile-action-bar');
+
+      function updateActionBarVisibility() {
+        updateActiveToolInfo();
+        mobileActionBar?.classList.add('hidden');
+        mobileActionBar?.classList.remove('flex');
+      }
+
+      function handleCellInteraction(gx, gy, isSecondary) {
+        if (gx < 0 || gx >= gridW || gy < 0 || gy >= gridH) return;
+
+        const cellKey = `${gx},${gy}`;
+        const existing = grid[cellKey];
+
+        if (existing) {
+          if (existing.isFixed && !isSandboxMode) {
+            selectedCell = { x: gx, y: gy };
+            updateActionBarVisibility();
+            return;
+          }
+          saveHistory();
+          cycleComponent(existing);
+          selectedCell = { x: gx, y: gy };
+          audio.playRotate();
+          updateActionBarVisibility();
+          recalculateOptics();
+        } else {
+          // If a tool is currently selected, place it; if selectedTool is null (Pointer Mode), just select the empty space/deselect
+          if (selectedTool && inventory[selectedTool] !== undefined && inventory[selectedTool] > 0) {
+            saveHistory();
+            grid[cellKey] = {
+              type: selectedTool,
+              rot: 0,
+              dir: 0,
+              color: selectedTool === TYPE_FILTER ? selectedFilterColor : COLOR_WHITE,
+              isFixed: false
+            };
+            if (!isSandboxMode && inventory[selectedTool] < 90) {
+              inventory[selectedTool]--;
+            }
+            selectedCell = { x: gx, y: gy };
+            audio.playClick();
+            renderInventoryUI();
+            updateActionBarVisibility();
+            recalculateOptics();
+          } else {
+            selectedCell = null;
+            updateActionBarVisibility();
+          }
+        }
+      }
+
+      // Pointer Event handling for unified Mobile Touch + Desktop Mouse interactions
+      let lastPointerTime = 0;
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - lastPointerTime < 50) return;
+        lastPointerTime = now;
+
+        const { gx, gy } = pixelToGrid(e.clientX, e.clientY);
+        handleCellInteraction(gx, gy, e.button === 2);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const { gx, gy } = pixelToGrid(e.clientX, e.clientY);
+        if (gx >= 0 && gx < gridW && gy >= 0 && gy < gridH) {
+          hoverCell = { x: gx, y: gy };
+        } else {
+          hoverCell = null;
+        }
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        hoverCell = null;
+      });
+
+      canvas.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const { gx, gy } = pixelToGrid(e.clientX, e.clientY);
+        if (gx < 0 || gx >= gridW || gy < 0 || gy >= gridH) return;
+
+        const cellKey = `${gx},${gy}`;
+        const existing = grid[cellKey];
+        if (existing && (!existing.isFixed || isSandboxMode)) {
+          saveHistory();
+          cycleComponent(existing);
+          audio.playRotate();
+          recalculateOptics();
+        }
+      });
+
+      document.querySelectorAll('.btn-color-swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.btn-color-swatch').forEach(b => {
+            b.classList.remove('ring-2', 'ring-rose-500/50', 'ring-white/80', 'border-white');
+            b.classList.add('border-transparent');
+          });
+          btn.classList.add('border-white', 'ring-2', 'ring-white/80');
+          selectedFilterColor = btn.getAttribute('data-color');
+          const nameSpan = document.getElementById('lbl-filter-color');
+          if (nameSpan) nameSpan.textContent = btn.getAttribute('data-name');
+          audio.playClick();
+        });
+      });
+
+      document.getElementById('btn-undo')?.addEventListener('click', undoMove);
+
+      document.getElementById('btn-sound')?.addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        const icon = document.querySelector('#btn-sound i');
+        if (icon) {
+          icon.className = audio.muted ? 'fa-solid fa-volume-xmark text-rose-400' : 'fa-solid fa-volume-high text-slate-300';
+        }
+      });
+
+      document.getElementById('btn-level-menu')?.addEventListener('click', () => {
+        renderLevelGrid();
+        document.getElementById('modal-level-select')?.classList.remove('hidden');
+        audio.playClick();
+      });
+
+      document.getElementById('btn-reset-level')?.addEventListener('click', () => {
+        if (isSandboxMode) startSandboxMode();
+        else loadLevel(currentLevelIdx);
+        audio.playClick();
+      });
+
+      function rotateSelectedCell() {
+        if (!selectedCell) return;
+        const cellKey = `${selectedCell.x},${selectedCell.y}`;
+        const existing = grid[cellKey];
+        if (existing && (!existing.isFixed || isSandboxMode)) {
+          saveHistory();
+          cycleComponent(existing);
+          audio.playRotate();
+          updateActiveToolInfo();
+          recalculateOptics();
+        }
+      }
+
+      function removeSelectedCell() {
+        if (!selectedCell) return;
+        const cellKey = `${selectedCell.x},${selectedCell.y}`;
+        const existing = grid[cellKey];
+        if (existing && (!existing.isFixed || isSandboxMode)) {
+          saveHistory();
+          if (!isSandboxMode && inventory[existing.type] !== undefined) {
+            inventory[existing.type]++;
+          }
+          delete grid[cellKey];
+          selectedCell = null;
+          updateActionBarVisibility();
+          audio.playClick();
+          renderInventoryUI();
+          recalculateOptics();
+        }
+      }
+
+      document.getElementById('btn-tool-rotate')?.addEventListener('click', rotateSelectedCell);
+      document.getElementById('btn-mobile-rotate')?.addEventListener('click', rotateSelectedCell);
+
+      document.getElementById('btn-tool-remove')?.addEventListener('click', removeSelectedCell);
+      document.getElementById('btn-mobile-remove')?.addEventListener('click', removeSelectedCell);
+
+      document.getElementById('btn-modal-retry')?.addEventListener('click', () => {
+        document.getElementById('modal-victory')?.classList.add('hidden');
+        loadLevel(currentLevelIdx);
+      });
+
+      document.getElementById('btn-modal-next')?.addEventListener('click', () => {
+        document.getElementById('modal-victory')?.classList.add('hidden');
+        if (currentLevelIdx + 1 < LEVELS.length) {
+          loadLevel(currentLevelIdx + 1);
+        } else {
+          startSandboxMode();
+        }
+      });
+
+      document.getElementById('btn-close-levels')?.addEventListener('click', () => {
+        document.getElementById('modal-level-select')?.classList.add('hidden');
+      });
+
+      document.getElementById('btn-sandbox-mode')?.addEventListener('click', () => {
+        document.getElementById('modal-level-select')?.classList.add('hidden');
+        startSandboxMode();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.getElementById('modal-victory')?.classList.add('hidden');
+          document.getElementById('modal-level-select')?.classList.add('hidden');
+          return;
+        }
+        if (e.key === 'r' || e.key === 'R') {
+          rotateSelectedCell();
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          removeSelectedCell();
+        } else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+          e.preventDefault();
+          undoMove();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    function resizeCanvas() {
+      if (!canvas || !canvasWrapper) return;
+      const rect = canvasWrapper.getBoundingClientRect();
+      const availableW = Math.max(100, rect.width - 24);
+      const availableH = Math.max(100, rect.height - 24);
+      const size = Math.min(availableW, availableH, 650);
+
+      logicalW = size;
+      logicalH = size;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
+      canvas.width = Math.floor(size * dpr);
+      canvas.height = Math.floor(size * dpr);
+
+      recalculateOptics();
+    }
+
+    function animate() {
+      updateParticles();
+      renderCanvas();
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = function() {
+      setupInteractions();
+      loadLevel(0);
+      resizeCanvas();
+      animate();
+    };
+  </script>
+</body>
+</html>

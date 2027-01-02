@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Magnetic Ball - Physics Puzzle Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #070913;
+      --card-bg: rgba(15, 23, 42, 0.75);
+      --cyan-glow: #00f2fe;
+      --rose-glow: #ff0055;
+      --emerald-glow: #10b981;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 80% 100%, rgba(236, 72, 153, 0.1) 0%, transparent 40%);
+      min-height: 100vh;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .font-tech {
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    .glass-panel {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    canvas {
+      image-rendering: -webkit-optimize-contrast;
+      box-shadow: 0 0 40px rgba(0, 242, 254, 0.15);
+      touch-action: none;
+      border-radius: 1rem;
+    }
+
+    .pulse-glow {
+      animation: pulseGlow 2s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 10px rgba(0, 242, 254, 0.3); }
+      100% { box-shadow: 0 0 25px rgba(0, 242, 254, 0.7); }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #0ea5e9;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between p-2 sm:p-4 min-h-screen">
+
+  <div class="w-full max-w-5xl mx-auto flex flex-col gap-3">
+    
+    <!-- Top Header Bar -->
+    <header class="w-full glass-panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-xl flex items-center justify-center text-slate-950 font-black text-2xl shadow-lg shadow-cyan-500/30">
+          🧲
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-200 to-indigo-300 font-tech uppercase">
+            MAGNETIC BALL
+          </h1>
+          <p class="text-xs text-slate-400 font-medium">Casual Physics Puzzle & Slingshot</p>
+        </div>
+      </div>
+
+      <!-- Live Dashboard Stats -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 flex-wrap justify-end">
+        <div class="bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800 flex flex-col items-center min-w-[58px]">
+          <span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Level</span>
+          <span id="hud-level" class="text-sm sm:text-base font-extrabold text-cyan-400 font-tech">1 / 15</span>
+        </div>
+
+        <div class="bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800 flex flex-col items-center min-w-[56px]">
+          <span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Time</span>
+          <span id="hud-time" class="text-sm sm:text-base font-extrabold text-sky-300 font-tech">0.0s</span>
+        </div>
+
+        <div class="bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800 flex flex-col items-center min-w-[54px]">
+          <span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Restarts</span>
+          <span id="hud-restarts" class="text-sm sm:text-base font-extrabold text-rose-400 font-tech">0</span>
+        </div>
+
+        <!-- Magnet Force Mode Badge -->
+        <div class="hidden sm:flex bg-slate-950/80 px-3 py-1 rounded-xl border border-slate-800 flex-col items-center min-w-[92px]">
+          <span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Magnet</span>
+          <span id="hud-mode" class="text-xs font-black text-emerald-400 font-tech uppercase">🧲 READY</span>
+        </div>
+
+        <!-- Action Control Buttons -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-sound" onclick="toggleSound()" aria-label="Toggle Sound" title="Toggle Sound" class="p-2 bg-slate-800/80 hover:bg-slate-700 text-slate-200 rounded-xl border border-slate-700 transition active:scale-95 text-sm">
+            🔊
+          </button>
+          <button id="btn-pause" onclick="togglePause()" aria-label="Pause Game" title="Pause (P)" class="p-2 bg-slate-800/80 hover:bg-slate-700 text-sky-300 rounded-xl border border-slate-700 transition active:scale-95 text-sm">
+            ⏸
+          </button>
+          <button id="btn-restart" onclick="restartCurrentLevel()" title="Restart Level" class="px-2.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-xl transition active:scale-95 text-xs font-bold font-tech flex items-center gap-1">
+            🔄 <span class="hidden sm:inline">RESET</span>
+          </button>
+          <button id="btn-skip" onclick="skipLevel()" title="Skip Level" class="px-2.5 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-xl transition active:scale-95 text-xs font-bold font-tech">
+            SKIP ⏭
+          </button>
+          <button onclick="openLevelSelect()" title="Level Select" class="px-2.5 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 rounded-xl transition active:scale-95 text-xs font-bold font-tech">
+            LEVELS
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Puzzle Level Guide / Hint Panel -->
+    <div class="w-full bg-slate-900/60 border border-slate-800/80 rounded-xl px-4 py-2 flex items-center justify-between text-xs text-cyan-200/90 gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-amber-400 font-bold">💡 TIP:</span>
+        <span id="hint-text" class="font-medium text-slate-300">Tap & Hold anywhere to pull your magnetic sphere!</span>
+      </div>
+      <span id="hud-cores" class="text-[11px] font-bold text-amber-300 shrink-0 font-tech">✦ 0 / 1</span>
+    </div>
+
+    <!-- Canvas Wrapper with Overlay Screen -->
+    <div class="relative w-full aspect-[16/9] max-h-[62vh] bg-slate-950 rounded-2xl overflow-hidden border border-slate-800/90 flex items-center justify-center">
+      <canvas id="game-canvas" width="850" height="478" class="w-full h-full object-contain cursor-crosshair"></canvas>
+
+      <!-- Overlay Screen -->
+      <div id="overlay-screen" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 text-center transition-all duration-300">
+        <div class="w-12 h-12 sm:w-16 sm:h-16 bg-cyan-500/20 rounded-2xl border border-cyan-400/40 flex items-center justify-center text-2xl sm:text-3xl mb-3 pulse-glow">
+          🧲
+        </div>
+        <h2 id="overlay-title" class="text-2xl sm:text-4xl font-black text-cyan-400 font-tech tracking-wide mb-2">MAGNETIC BALL</h2>
+        <p id="overlay-desc" class="text-xs sm:text-sm text-slate-300 max-w-md mb-5 leading-relaxed">
+          Guide your ball through physics puzzles! Tap & hold to pull or toggle Repel for one-thumb slingshots.
+        </p>
+
+        <div id="overlay-buttons" class="flex flex-wrap gap-3 justify-center">
+          <button id="overlay-primary-btn" onclick="startLevelFromOverlay()" class="px-7 py-3 bg-gradient-to-r from-cyan-400 via-sky-500 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-slate-950 font-black text-sm uppercase tracking-wider rounded-xl shadow-lg shadow-cyan-500/30 active:scale-95 transition font-tech">
+            START ADVENTURE ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Interactive Control Dock (1-Thumb Friendly on Phones) -->
+    <div class="w-full grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+      <button id="touch-polarity-toggle" onclick="toggleTouchPolarity()" class="sm:col-span-2 glass-panel rounded-2xl p-3 flex items-center justify-between gap-3 active:scale-[0.99] transition text-left">
+        <div class="flex items-center gap-3">
+          <div id="polarity-icon-box" class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-400 font-bold shrink-0">
+            🧲
+          </div>
+          <div>
+            <p id="polarity-title" class="text-xs font-bold text-slate-200 font-tech">TOUCH MODE: ATTRACT (PULL)</p>
+            <p class="text-[11px] text-slate-400">Tap here to switch touch mode between Attract & Repel for 1-thumb play</p>
+          </div>
+        </div>
+        <span id="polarity-badge" class="px-3 py-1 bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[11px] font-bold rounded-lg font-tech uppercase shrink-0">
+          ATTRACT
+        </span>
+      </button>
+
+      <button id="touch-repel" class="touch-btn h-full min-h-[52px] bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 active:scale-95 rounded-2xl border border-rose-400/50 text-white font-black flex items-center justify-center gap-2 text-xs font-tech uppercase tracking-wider shadow-lg shadow-rose-600/20 px-4">
+        <span>💥 HOLD TO REPEL</span>
+        <span class="text-[10px] opacity-80 hidden sm:inline">(Right Click)</span>
+      </button>
+    </div>
+
+    <!-- Quick Footer Shortcuts -->
+    <footer class="text-[11px] text-slate-500 font-medium text-center py-1 flex items-center justify-center gap-3 flex-wrap">
+      <span><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-cyan-300">Touch / Click</kbd> Pull or Push</span>
+      <span>•</span>
+      <span><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-rose-300">Right Click / Tab</kbd> Flip Polarity</span>
+      <span>•</span>
+      <span><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-amber-300">P</kbd> Pause &bull; <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-amber-300">R</kbd> Restart</span>
+    </footer>
+
+  </div>
+
+  <!-- Level Selection Modal -->
+  <div id="modal-level-select" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md hidden z-50 flex items-center justify-center p-4">
+    <div class="glass-panel border border-slate-700/80 rounded-3xl max-w-2xl w-full p-6 shadow-2xl flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-xl font-black text-cyan-400 font-tech">SELECT PUZZLE LEVEL</h3>
+          <p class="text-xs text-slate-400">Choose from 15 rebalanced casual physics stages</p>
+        </div>
+        <button onclick="closeLevelSelect()" class="text-slate-400 hover:text-white p-2 text-xl font-bold">✕</button>
+      </div>
+
+      <div id="level-grid-container" class="grid grid-cols-3 sm:grid-cols-5 gap-3 overflow-y-auto pr-1 py-2 my-auto">
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
+        <span id="level-completion-stats">Unlocked Stage: 1 / 15</span>
+        <button onclick="closeLevelSelect()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold font-tech">
+          CLOSE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch {
+        audioCtx = null;
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('btn-sound');
+      btn.textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'attract') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(620, now + 0.12);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'repel') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      } else if (type === 'switch') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(880, now + 0.04);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      } else if (type === 'death') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(60, now + 0.25);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } else if (type === 'win') {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(freq, now + idx * 0.08);
+          g.gain.setValueAtTime(0.15, now + idx * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.22);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(now + idx * 0.08);
+          o.stop(now + idx * 0.08 + 0.22);
+        });
+      }
+    }
+
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const CANVAS_WIDTH = 850;
+    const CANVAS_HEIGHT = 478;
+
+    let currentLevelIndex = 0;
+    let unlockedLevels = 1;
+    let totalRestarts = 0;
+    try {
+      unlockedLevels = parseInt(localStorage.getItem('mb_unlocked_level') || '1', 10) || 1;
+      totalRestarts = parseInt(localStorage.getItem('mb_restarts') || '0', 10) || 0;
+    } catch {
+      unlockedLevels = 1;
+      totalRestarts = 0;
+    }
+
+    let gameState = 'START'; // 'START', 'PLAYING', 'PAUSED', 'LEVEL_CLEAR', 'GAME_WIN', 'DEAD'
+    let touchRepelDefault = false;
+    let levelElapsedMs = 0;
+    let deathTimeoutId = null;
+    let cores = [];
+    let coresCollected = 0;
+
+    let player = {
+      x: 100,
+      y: 200,
+      vx: 0,
+      vy: 0,
+      radius: 14,
+      grounded: false
+    };
+
+    const mouse = {
+      x: 425,
+      y: 239,
+      isAttracting: false,
+      isRepelling: false,
+      activeTargetNode: null,
+      activeTargetType: null, // 'anchor', 'crate', 'free'
+      activeTargetObj: null
+    };
+
+    let walls = [];
+    let spikes = [];
+    let anchors = [];
+    let crates = [];
+    let switches = [];
+    let doors = [];
+    let goal = null;
+    let particles = [];
+
+    document.getElementById('hud-restarts').textContent = totalRestarts;
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    function toggleTouchPolarity() {
+      touchRepelDefault = !touchRepelDefault;
+      const iconBox = document.getElementById('polarity-icon-box');
+      const title = document.getElementById('polarity-title');
+      const badge = document.getElementById('polarity-badge');
+      if (touchRepelDefault) {
+        if (iconBox) {
+          iconBox.textContent = '💥';
+          iconBox.className = 'w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-400 font-bold shrink-0';
+        }
+        if (title) title.textContent = 'TOUCH MODE: REPEL (PUSH)';
+        if (badge) {
+          badge.textContent = 'REPEL';
+          badge.className = 'px-3 py-1 bg-rose-500/20 border border-rose-400/30 text-rose-300 text-[11px] font-bold rounded-lg font-tech uppercase shrink-0';
+        }
+      } else {
+        if (iconBox) {
+          iconBox.textContent = '🧲';
+          iconBox.className = 'w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-400 font-bold shrink-0';
+        }
+        if (title) title.textContent = 'TOUCH MODE: ATTRACT (PULL)';
+        if (badge) {
+          badge.textContent = 'ATTRACT';
+          badge.className = 'px-3 py-1 bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[11px] font-bold rounded-lg font-tech uppercase shrink-0';
+        }
+      }
+    }
+
+    const GAME_LEVELS = [
+      {
+        title: "Level 1: First Magnetic Pull",
+        hint: "Tap & hold anywhere near the blue node to pull your ball directly to the exit!",
+        playerStart: { x: 90, y: 380 },
+        goal: { x: 750, y: 380, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 }
+        ],
+        anchors: [
+          { x: 425, y: 200, radius: 24, fieldRadius: 380 }
+        ]
+      },
+      {
+        title: "Level 2: Arching Over Barriers",
+        hint: "Hold your touch screen to swing gracefully over the middle wall barrier!",
+        playerStart: { x: 90, y: 380 },
+        goal: { x: 750, y: 380, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 },
+          { x: 380, y: 260, w: 40, h: 170 }
+        ],
+        anchors: [
+          { x: 220, y: 160, radius: 24, fieldRadius: 360 },
+          { x: 620, y: 160, radius: 24, fieldRadius: 360 }
+        ]
+      },
+      {
+        title: "Level 3: Safe Hazard Crossing",
+        hint: "Swing between the magnet nodes over the bottom hazard trench!",
+        playerStart: { x: 80, y: 380 },
+        goal: { x: 760, y: 380, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 420, w: 160, h: 58 },
+          { x: 690, y: 420, w: 160, h: 58 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 }
+        ],
+        spikes: [
+          { x: 160, y: 448, w: 530, h: 30, dir: 'up' }
+        ],
+        anchors: [
+          { x: 300, y: 140, radius: 22 },
+          { x: 550, y: 140, radius: 22 }
+        ]
+      },
+      {
+        title: "Level 4: Metal Crate & Door Switch",
+        hint: "Swing from the blue node and pull or push the orange crate onto the green floor button!",
+        playerStart: { x: 90, y: 380 },
+        goal: { x: 750, y: 380, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 }
+        ],
+        crates: [
+          { x: 300, y: 380, w: 40, h: 40, vx: 0, vy: 0 }
+        ],
+        switches: [
+          { x: 500, y: 422, w: 44, h: 8, active: false, id: 1 }
+        ],
+        doors: [
+          { x: 640, y: 250, w: 22, h: 180, id: 1, open: false }
+        ],
+        anchors: [
+          { x: 400, y: 160, radius: 24, fieldRadius: 360 }
+        ]
+      },
+      {
+        title: "Level 5: Polarity Swing & Lift",
+        hint: "Repel off Node 1 to spring up, then attract to Node 2 safely above the floor!",
+        playerStart: { x: 90, y: 380 },
+        goal: { x: 90, y: 120, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 },
+          { x: 0, y: 180, w: 200, h: 20 },
+          { x: 300, y: 330, w: 400, h: 20 }
+        ],
+        anchors: [
+          { x: 220, y: 380, radius: 24, fieldRadius: 360 },
+          { x: 520, y: 140, radius: 24, fieldRadius: 380 }
+        ],
+        spikes: [
+          { x: 320, y: 310, w: 360, h: 20, dir: 'up' }
+        ]
+      },
+      {
+        title: "Level 6: Dual Pressure Plates",
+        hint: "Place the crate on one switch and press the second switch yourself!",
+        playerStart: { x: 80, y: 380 },
+        goal: { x: 750, y: 380, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 },
+          { x: 280, y: 220, w: 20, h: 210 }
+        ],
+        crates: [
+          { x: 180, y: 380, w: 36, h: 36, vx: 0, vy: 0 }
+        ],
+        switches: [
+          { x: 120, y: 422, w: 44, h: 8, active: false, id: 1 },
+          { x: 450, y: 422, w: 44, h: 8, active: false, id: 1 }
+        ],
+        doors: [
+          { x: 650, y: 250, w: 22, h: 180, id: 1, open: false }
+        ],
+        anchors: [
+          { x: 450, y: 120, radius: 24 }
+        ]
+      },
+      {
+        title: "Level 7: Island Hopping",
+        hint: "Leap smoothly from one floating magnet node to the next!",
+        playerStart: { x: 80, y: 120 },
+        goal: { x: 760, y: 380, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 170, w: 180, h: 20 },
+          { x: 690, y: 430, w: 160, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 }
+        ],
+        spikes: [
+          { x: 20, y: 450, w: 670, h: 28, dir: 'up' }
+        ],
+        anchors: [
+          { x: 260, y: 120, radius: 22 },
+          { x: 470, y: 140, radius: 22 },
+          { x: 630, y: 220, radius: 22 }
+        ]
+      },
+      {
+        title: "Level 8: Heavy Metal Drop",
+        hint: "Pull the high crate off the top ledge to bridge the pit!",
+        playerStart: { x: 80, y: 380 },
+        goal: { x: 750, y: 380, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 220, h: 48 },
+          { x: 630, y: 430, w: 220, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 },
+          { x: 300, y: 200, w: 180, h: 20 }
+        ],
+        crates: [
+          { x: 370, y: 155, w: 42, h: 42, vx: 0, vy: 0 }
+        ],
+        spikes: [
+          { x: 220, y: 455, w: 410, h: 23, dir: 'up' }
+        ],
+        anchors: [
+          { x: 390, y: 80, radius: 24 }
+        ]
+      },
+      {
+        title: "Level 9: Zig-Zag Magnetic Tunnel",
+        hint: "Use attraction to round the sharp visual corners effortlessly!",
+        playerStart: { x: 80, y: 380 },
+        goal: { x: 750, y: 80, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 },
+          { x: 0, y: 290, w: 580, h: 20 },
+          { x: 270, y: 160, w: 580, h: 20 }
+        ],
+        anchors: [
+          { x: 680, y: 360, radius: 24 },
+          { x: 160, y: 220, radius: 24 },
+          { x: 680, y: 90, radius: 24 }
+        ]
+      },
+      {
+        title: "Level 10: Slingshot Launch",
+        hint: "Hold REPEL while close to the bottom node to slingshot upward!",
+        playerStart: { x: 425, y: 380 },
+        goal: { x: 425, y: 70, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 },
+          { x: 20, y: 200, w: 320, h: 230 },
+          { x: 510, y: 200, w: 320, h: 230 }
+        ],
+        anchors: [
+          { x: 425, y: 400, radius: 24 }
+        ]
+      },
+      {
+        title: "Level 11: Shaft Ascender",
+        hint: "Pulse touch attraction to climb up between the shaft walls!",
+        playerStart: { x: 425, y: 380 },
+        goal: { x: 425, y: 70, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 220, h: 478 },
+          { x: 630, y: 0, w: 220, h: 478 }
+        ],
+        anchors: [
+          { x: 425, y: 310, radius: 20 },
+          { x: 425, y: 190, radius: 20 },
+          { x: 425, y: 90, radius: 20 }
+        ]
+      },
+      {
+        title: "Level 12: Dual Crate Logistics",
+        hint: "Guide both orange magnetic crates onto their matching green switch pads!",
+        playerStart: { x: 80, y: 380 },
+        goal: { x: 750, y: 380, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 },
+          { x: 410, y: 230, w: 20, h: 200 }
+        ],
+        crates: [
+          { x: 180, y: 380, w: 36, h: 36, vx: 0, vy: 0 },
+          { x: 550, y: 380, w: 36, h: 36, vx: 0, vy: 0 }
+        ],
+        switches: [
+          { x: 290, y: 422, w: 44, h: 8, active: false, id: 1 },
+          { x: 660, y: 422, w: 44, h: 8, active: false, id: 2 }
+        ],
+        doors: [
+          { x: 410, y: 100, w: 20, h: 130, id: 1, open: false },
+          { x: 730, y: 250, w: 20, h: 180, id: 2, open: false }
+        ],
+        anchors: [
+          { x: 220, y: 110, radius: 22 },
+          { x: 580, y: 110, radius: 22 }
+        ]
+      },
+      {
+        title: "Level 13: Laser Gap Timing",
+        hint: "Smoothly transition across nodes to pass through the middle opening!",
+        playerStart: { x: 80, y: 380 },
+        goal: { x: 760, y: 380, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 },
+          { x: 250, y: 0, w: 20, h: 300 },
+          { x: 480, y: 180, w: 20, h: 300 }
+        ],
+        anchors: [
+          { x: 140, y: 130, radius: 22 },
+          { x: 365, y: 360, radius: 22 },
+          { x: 600, y: 120, radius: 22 }
+        ]
+      },
+      {
+        title: "Level 14: Pinball Bounce",
+        hint: "Repel off nodes to bounce effortlessly onto the top goal shelf!",
+        playerStart: { x: 80, y: 380 },
+        goal: { x: 750, y: 90, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 },
+          { x: 630, y: 150, w: 200, h: 20 }
+        ],
+        anchors: [
+          { x: 200, y: 380, radius: 24 },
+          { x: 380, y: 280, radius: 24 },
+          { x: 530, y: 180, radius: 24 }
+        ],
+        spikes: [
+          { x: 260, y: 415, w: 570, h: 15, dir: 'up' }
+        ]
+      },
+      {
+        title: "Level 15: Grand Magnetic Citadel",
+        hint: "Combine crate positioning, node swinging, and slingshots to reach victory!",
+        playerStart: { x: 70, y: 380 },
+        goal: { x: 750, y: 80, width: 44, height: 44 },
+        walls: [
+          { x: 0, y: 430, w: 850, h: 48 },
+          { x: 0, y: 0, w: 850, h: 20 },
+          { x: 0, y: 0, w: 20, h: 478 },
+          { x: 830, y: 0, w: 20, h: 478 },
+          { x: 0, y: 270, w: 350, h: 20 },
+          { x: 480, y: 150, w: 370, h: 20 }
+        ],
+        crates: [
+          { x: 220, y: 225, w: 36, h: 36, vx: 0, vy: 0 }
+        ],
+        switches: [
+          { x: 110, y: 262, w: 44, h: 8, active: false, id: 1 }
+        ],
+        doors: [
+          { x: 480, y: 20, w: 20, h: 130, id: 1, open: false }
+        ],
+        anchors: [
+          { x: 180, y: 100, radius: 22 },
+          { x: 410, y: 370, radius: 22 },
+          { x: 650, y: 260, radius: 22 }
+        ]
+      }
+    ];
+
+    function loadLevel(index) {
+      if (deathTimeoutId) {
+        clearTimeout(deathTimeoutId);
+        deathTimeoutId = null;
+      }
+      currentLevelIndex = index;
+      levelElapsedMs = 0;
+      const data = GAME_LEVELS[index];
+
+      player.x = data.playerStart.x;
+      player.y = data.playerStart.y;
+      player.vx = 0;
+      player.vy = 0;
+
+      walls = JSON.parse(JSON.stringify(data.walls));
+      anchors = JSON.parse(JSON.stringify(data.anchors || []));
+      spikes = JSON.parse(JSON.stringify(data.spikes || []));
+      crates = JSON.parse(JSON.stringify(data.crates || []));
+      switches = JSON.parse(JSON.stringify(data.switches || []));
+      doors = JSON.parse(JSON.stringify(data.doors || []));
+      goal = JSON.parse(JSON.stringify(data.goal));
+
+      // Place bonus energy core near primary anchor or midpoint above goal
+      cores = [];
+      coresCollected = 0;
+      if (anchors.length > 0) {
+        const a0 = anchors[Math.min(anchors.length - 1, Math.floor(anchors.length / 2))];
+        cores.push({ x: a0.x, y: Math.max(52, a0.y - 46), collected: false });
+      }
+      const hudCores = document.getElementById('hud-cores');
+      if (hudCores) hudCores.textContent = `✦ ${coresCollected} / ${cores.length}`;
+      const hudTime = document.getElementById('hud-time');
+      if (hudTime) hudTime.textContent = '0.0s';
+
+      particles = [];
+      document.getElementById('hud-level').textContent = `${currentLevelIndex + 1} / 15`;
+      document.getElementById('hint-text').textContent = data.hint || "Tap & Hold anywhere to pull your magnetic sphere!";
+    }
+
+    function lineIntersectsLine(ax, ay, bx, by, cx, cy, dx, dy) {
+      const det = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx);
+      if (det === 0) return false;
+      const lambda = ((dy - cy) * (dx - ax) + (cx - dx) * (dy - ay)) / det;
+      const gamma = ((ay - by) * (dx - ax) + (bx - ax) * (dy - ay)) / det;
+      return (0 < lambda && lambda < 1) && (0 < gamma && gamma < 1);
+    }
+
+    function lineIntersectsRect(x1, y1, x2, y2, rx, ry, rw, rh) {
+      if (x1 >= rx && x1 <= rx + rw && y1 >= ry && y1 <= ry + rh) return true;
+      if (x2 >= rx && x2 <= rx + rw && y2 >= ry && y2 <= ry + rh) return true;
+      return (
+        lineIntersectsLine(x1, y1, x2, y2, rx, ry, rx + rw, ry) ||
+        lineIntersectsLine(x1, y1, x2, y2, rx + rw, ry, rx + rw, ry + rh) ||
+        lineIntersectsLine(x1, y1, x2, y2, rx + rw, ry + rh, rx, ry + rh) ||
+        lineIntersectsLine(x1, y1, x2, y2, rx, ry, rx, ry + rh)
+      );
+    }
+
+    function hasLineOfSight(x1, y1, x2, y2) {
+      const solidRects = [...walls, ...doors.filter(d => !d.open)];
+      for (let r of solidRects) {
+        if (lineIntersectsRect(x1, y1, x2, y2, r.x, r.y, r.w, r.h)) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function updatePhysics(dtScale = 1) {
+      if (gameState !== 'PLAYING') return;
+
+      levelElapsedMs += dtScale * 16.6667;
+      const hudTime = document.getElementById('hud-time');
+      if (hudTime) hudTime.textContent = `${(levelElapsedMs / 1000).toFixed(1)}s`;
+
+      const gravity = 0.16 * dtScale;
+      const damp = Math.pow(0.985, dtScale);
+      player.vy += gravity;
+      player.vx *= damp;
+      player.vy *= damp;
+
+      let targetX = null;
+      let targetY = null;
+      let activeTargetType = null; // 'anchor', 'crate', 'free'
+      let activeTargetObj = null;
+
+      let closestAnchor = null;
+      let minDist = Infinity;
+
+      // 1. Identify Closest Anchor Node
+      anchors.forEach(a => {
+        const dx = mouse.x - a.x;
+        const dy = mouse.y - a.y;
+        const distToMouse = Math.hypot(dx, dy);
+        const nodeField = a.fieldRadius || 360;
+        const playerDistToNode = Math.hypot(player.x - a.x, player.y - a.y);
+
+        if ((distToMouse < 160 || playerDistToNode < nodeField) && hasLineOfSight(player.x, player.y, a.x, a.y)) {
+          if (distToMouse < minDist) {
+            minDist = distToMouse;
+            closestAnchor = a;
+          }
+        }
+      });
+
+      // 2. Identify Closest Metal Crate (Prioritize direct mouse aim on crate over distant node)
+      let closestCrate = null;
+      let minCrateDist = Infinity;
+
+      crates.forEach(crate => {
+        const crateCenterX = crate.x + crate.w / 2;
+        const crateCenterY = crate.y + crate.h / 2;
+        const distToMouse = Math.hypot(mouse.x - crateCenterX, mouse.y - crateCenterY);
+        const distToPlayer = Math.hypot(player.x - crateCenterX, player.y - crateCenterY);
+
+        if ((distToMouse < 180 || distToPlayer < 260) && hasLineOfSight(player.x, player.y, crateCenterX, crateCenterY)) {
+          if (distToMouse < minCrateDist) {
+            minCrateDist = distToMouse;
+            closestCrate = crate;
+          }
+        }
+      });
+
+      // Override anchor if cursor is specifically hovering/touching directly over a crate
+      if (closestCrate && minCrateDist < 120) {
+        targetX = closestCrate.x + closestCrate.w / 2;
+        targetY = closestCrate.y + closestCrate.h / 2;
+        activeTargetType = 'crate';
+        activeTargetObj = closestCrate;
+        mouse.activeTargetNode = null;
+      } else if (closestAnchor) {
+        targetX = closestAnchor.x;
+        targetY = closestAnchor.y;
+        activeTargetType = 'anchor';
+        activeTargetObj = closestAnchor;
+        mouse.activeTargetNode = closestAnchor;
+      } else if (closestCrate) {
+        targetX = closestCrate.x + closestCrate.w / 2;
+        targetY = closestCrate.y + closestCrate.h / 2;
+        activeTargetType = 'crate';
+        activeTargetObj = closestCrate;
+        mouse.activeTargetNode = null;
+      }
+
+      // 3. Direct mouse aim fallback if no node or crate in range
+      if (targetX === null && (mouse.isAttracting || mouse.isRepelling)) {
+        targetX = mouse.x;
+        targetY = mouse.y;
+        activeTargetType = 'free';
+      }
+
+      mouse.activeTargetType = activeTargetType;
+      mouse.activeTargetObj = activeTargetObj;
+
+      const modeBadge = document.getElementById('hud-mode');
+
+      const effectiveRepel = mouse.isRepelling;
+      const effectiveAttract = mouse.isAttracting && !mouse.isRepelling;
+
+      // Apply Force to Player Ball
+      if ((effectiveAttract || effectiveRepel) && targetX !== null && targetY !== null) {
+        const canReach = hasLineOfSight(player.x, player.y, targetX, targetY);
+
+        if (canReach) {
+          const dx = targetX - player.x;
+          const dy = targetY - player.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist > 5) {
+            const forcePower = effectiveAttract ? 0.85 : -1.05;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const magnitude = Math.min(1.6, 110 / Math.max(20, dist)) * forcePower * dtScale;
+
+            player.vx += nx * magnitude;
+            player.vy += ny * magnitude;
+
+            if (modeBadge) {
+              modeBadge.textContent = effectiveAttract ? "🧲 ATTRACT" : "💥 REPEL";
+              modeBadge.className = effectiveAttract 
+                ? "text-xs font-black text-cyan-400 font-tech uppercase" 
+                : "text-xs font-black text-rose-400 font-tech uppercase";
+            }
+
+            if (Math.random() < 0.6) {
+              particles.push({
+                x: player.x + (Math.random() - 0.5) * 10,
+                y: player.y + (Math.random() - 0.5) * 10,
+                vx: (effectiveAttract ? nx : -nx) * (Math.random() * 4 + 2),
+                vy: (effectiveAttract ? ny : -ny) * (Math.random() * 4 + 2),
+                color: effectiveAttract ? '#00f2fe' : '#ff0055',
+                life: 1.0,
+                decay: 0.05
+              });
+            }
+          }
+        }
+      } else {
+        if (modeBadge) {
+          modeBadge.textContent = "🧲 READY";
+          modeBadge.className = "text-xs font-black text-emerald-400 font-tech uppercase";
+        }
+      }
+
+      // Metal Crate Physics & Mutual Magnetic Attraction/Repulsion
+      const crateDamp = Math.pow(0.96, dtScale);
+      crates.forEach(crate => {
+        crate.vy += gravity;
+        crate.vx *= crateDamp;
+        crate.vy *= crateDamp;
+
+        if (effectiveAttract || effectiveRepel) {
+          const crateCenterX = crate.x + crate.w / 2;
+          const crateCenterY = crate.y + crate.h / 2;
+
+          if (hasLineOfSight(crateCenterX, crateCenterY, player.x, player.y)) {
+            const dx = player.x - crateCenterX;
+            const dy = player.y - crateCenterY;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < 320 && dist > 10) {
+              const forcePower = (effectiveAttract ? 0.55 : -0.75) * dtScale;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              crate.vx += nx * forcePower;
+              crate.vy += ny * forcePower;
+            }
+          }
+        }
+
+        crate.x += crate.vx * dtScale;
+        resolveCrateWallCollisions(crate, true);
+        crate.y += crate.vy * dtScale;
+        resolveCrateWallCollisions(crate, false);
+      });
+
+      player.x += player.vx * dtScale;
+      resolveWallCollisions(true);
+
+      player.y += player.vy * dtScale;
+      player.grounded = false;
+      resolveWallCollisions(false);
+
+      // Update particles with delta scaling
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dtScale;
+        p.y += p.vy * dtScale;
+        p.life -= p.decay * dtScale;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Check bonus core collection
+      cores.forEach(c => {
+        if (!c.collected && Math.hypot(player.x - c.x, player.y - c.y) < player.radius + 12) {
+          c.collected = true;
+          coresCollected++;
+          playSound('switch');
+          const hudCores = document.getElementById('hud-cores');
+          if (hudCores) hudCores.textContent = `✦ ${coresCollected} / ${cores.length}`;
+        }
+      });
+
+      if (checkSpikeCollisions()) {
+        killPlayer();
+        return;
+      }
+
+      updateSwitchesAndDoors();
+
+      if (goal) {
+        const goalCenterX = goal.x + goal.width / 2;
+        const goalCenterY = goal.y + goal.height / 2;
+        const dist = Math.hypot(player.x - goalCenterX, player.y - goalCenterY);
+
+        if (dist < player.radius + goal.width / 2) {
+          levelCompleted();
+          return;
+        }
+      }
+
+      if (player.y > CANVAS_HEIGHT + 60 || player.x < -60 || player.x > CANVAS_WIDTH + 60) {
+        killPlayer();
+      }
+    }
+
+    function resolveWallCollisions(isHorizontal) {
+      const solidRects = [
+        ...walls,
+        ...doors.filter(d => !d.open),
+        ...crates.map(c => ({ x: c.x, y: c.y, w: c.w, h: c.h }))
+      ];
+
+      solidRects.forEach(rect => {
+        const closestX = Math.max(rect.x, Math.min(player.x, rect.x + rect.w));
+        const closestY = Math.max(rect.y, Math.min(player.y, rect.y + rect.h));
+
+        const dx = player.x - closestX;
+        const dy = player.y - closestY;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < player.radius) {
+          if (dist === 0) {
+            const leftPen = player.x - rect.x;
+            const rightPen = rect.x + rect.w - player.x;
+            const topPen = player.y - rect.y;
+            const bottomPen = rect.y + rect.h - player.y;
+            const minPen = Math.min(leftPen, rightPen, topPen, bottomPen);
+            if (minPen === leftPen) { player.x = rect.x - player.radius; player.vx *= -0.3; }
+            else if (minPen === rightPen) { player.x = rect.x + rect.w + player.radius; player.vx *= -0.3; }
+            else if (minPen === topPen) { player.y = rect.y - player.radius; player.grounded = true; player.vy *= -0.3; }
+            else { player.y = rect.y + rect.h + player.radius; player.vy *= -0.3; }
+            return;
+          }
+
+          const overlap = player.radius - dist;
+          const nx = dx / dist;
+          const ny = dy / dist;
+
+          if (isHorizontal) {
+            player.x += nx * overlap;
+            player.vx *= -0.3;
+          } else {
+            player.y += ny * overlap;
+            if (ny < 0) player.grounded = true;
+            player.vy *= -0.3;
+          }
+        }
+      });
+    }
+
+    function resolveCrateWallCollisions(crate, isHorizontal) {
+      const solidRects = [...walls, ...doors.filter(d => !d.open)];
+
+      solidRects.forEach(rect => {
+        if (
+          crate.x < rect.x + rect.w &&
+          crate.x + crate.w > rect.x &&
+          crate.y < rect.y + rect.h &&
+          crate.y + crate.h > rect.y
+        ) {
+          if (isHorizontal) {
+            if (crate.vx > 0) crate.x = rect.x - crate.w;
+            else if (crate.vx < 0) crate.x = rect.x + rect.w;
+            crate.vx = 0;
+          } else {
+            if (crate.vy > 0) crate.y = rect.y - crate.h;
+            else if (crate.vy < 0) crate.y = rect.y + rect.h;
+            crate.vy = 0;
+          }
+        }
+      });
+    }
+
+    function checkSpikeCollisions() {
+      const buffer = 3;
+      for (let s of spikes) {
+        if (
+          player.x + player.radius - buffer > s.x &&
+          player.x - player.radius + buffer < s.x + s.w &&
+          player.y + player.radius - buffer > s.y &&
+          player.y - player.radius + buffer < s.y + s.h
+        ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function updateSwitchesAndDoors() {
+      switches.forEach(sw => {
+        let pressed = false;
+        if (
+          player.x + player.radius > sw.x &&
+          player.x - player.radius < sw.x + sw.w &&
+          player.y + player.radius > sw.y &&
+          player.y - player.radius < sw.y + sw.h + 6
+        ) {
+          pressed = true;
+        }
+
+        crates.forEach(c => {
+          if (
+            c.x + c.w > sw.x &&
+            c.x < sw.x + sw.w &&
+            c.y + c.h > sw.y &&
+            c.y < sw.y + sw.h + 6
+          ) {
+            pressed = true;
+          }
+        });
+
+        if (pressed !== sw.active) {
+          sw.active = pressed;
+          playSound('switch');
+        }
+      });
+
+      doors.forEach(door => {
+        const reqSwitches = switches.filter(s => s.id === door.id);
+        const allActive = reqSwitches.length > 0 && reqSwitches.every(s => s.active);
+        if (allActive) door.latchedOpen = true;
+        door.open = Boolean(door.latchedOpen || allActive);
+      });
+    }
+
+    function killPlayer() {
+      if (gameState !== 'PLAYING') return;
+      playSound('death');
+
+      for (let i = 0; i < 20; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 1;
+        particles.push({
+          x: player.x,
+          y: player.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color: Math.random() > 0.5 ? '#00f2fe' : '#ff0055',
+          life: 1.0,
+          decay: 0.05
+        });
+      }
+
+      totalRestarts++;
+      try { localStorage.setItem('mb_restarts', String(totalRestarts)); } catch {}
+      document.getElementById('hud-restarts').textContent = totalRestarts;
+
+      gameState = 'DEAD';
+      if (deathTimeoutId) clearTimeout(deathTimeoutId);
+      deathTimeoutId = setTimeout(() => {
+        deathTimeoutId = null;
+        loadLevel(currentLevelIndex);
+        gameState = 'PLAYING';
+      }, 400);
+    }
+
+    function levelCompleted() {
+      if (gameState !== 'PLAYING') return;
+      gameState = 'LEVEL_CLEAR';
+      playSound('win');
+
+      if (currentLevelIndex + 1 > unlockedLevels) {
+        unlockedLevels = Math.min(15, currentLevelIndex + 2);
+        try { localStorage.setItem('mb_unlocked_level', String(unlockedLevels)); } catch {}
+      }
+
+      const t = (levelElapsedMs / 1000).toFixed(1);
+      const coreMsg = cores.length > 0 ? ` ✦ Cores: ${coresCollected}/${cores.length}.` : '';
+      if (currentLevelIndex + 1 >= 15) {
+        showOverlay('MAGNETIC CHAMPION! 🎉', `Completed in ${t}s!${coreMsg} You solved all 15 magnetic stages!`, 'REPLAY ADVENTURE');
+        gameState = 'GAME_WIN';
+      } else {
+        showOverlay(`STAGE ${currentLevelIndex + 1} CLEARED!`, `Time: ${t}s.${coreMsg} Excellent magnetic control!`, 'NEXT STAGE ▶');
+      }
+    }
+
+    function render() {
+      ctx.fillStyle = '#070913';
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < CANVAS_WIDTH; x += 34) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, CANVAS_HEIGHT);
+        ctx.stroke();
+      }
+      for (let y = 0; y < CANVAS_HEIGHT; y += 34) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(CANVAS_WIDTH, y);
+        ctx.stroke();
+      }
+
+      // Walls
+      walls.forEach(w => {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(w.x + 1, w.y + 1, w.w - 2, w.h - 2);
+      });
+
+      // Spikes
+      spikes.forEach(s => {
+        ctx.save();
+        ctx.fillStyle = '#ff0055';
+        ctx.shadowColor = '#ff0055';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        const count = Math.max(1, Math.floor(s.w / 16));
+        const step = s.w / count;
+
+        for (let i = 0; i < count; i++) {
+          const sx = s.x + i * step;
+          if (s.dir === 'up') {
+            ctx.moveTo(sx, s.y + s.h);
+            ctx.lineTo(sx + step / 2, s.y);
+            ctx.lineTo(sx + step, s.y + s.h);
+          } else if (s.dir === 'down') {
+            ctx.moveTo(sx, s.y);
+            ctx.lineTo(sx + step / 2, s.y + s.h);
+            ctx.lineTo(sx + step, s.y);
+          }
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Switches
+      switches.forEach(sw => {
+        ctx.save();
+        ctx.fillStyle = sw.active ? '#10b981' : '#64748b';
+        ctx.shadowColor = sw.active ? '#10b981' : 'transparent';
+        ctx.shadowBlur = 12;
+        ctx.fillRect(sw.x, sw.y, sw.w, sw.h);
+        ctx.restore();
+      });
+
+      // Doors
+      doors.forEach(door => {
+        if (!door.open) {
+          ctx.save();
+          ctx.fillStyle = '#00f2fe';
+          ctx.shadowColor = '#00f2fe';
+          ctx.shadowBlur = 12;
+          ctx.fillRect(door.x, door.y, door.w, door.h);
+          ctx.restore();
+        }
+      });
+
+      // Magnet Anchors
+      anchors.forEach(a => {
+        const fieldR = a.fieldRadius || 360;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 242, 254, 0.2)';
+        ctx.fillStyle = 'rgba(0, 242, 254, 0.03)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, fieldR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#0284c7';
+        ctx.shadowColor = '#00f2fe';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.radius * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Metal Crates
+      crates.forEach(c => {
+        ctx.save();
+        ctx.fillStyle = '#f59e0b';
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 10;
+        ctx.fillRect(c.x, c.y, c.w, c.h);
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(c.x + 2, c.y + 2, c.w - 4, c.h - 4);
+        ctx.restore();
+
+        // Render visual magnetic attraction / repulsion force field tether between player and crate
+        if ((mouse.isAttracting || mouse.isRepelling) && gameState === 'PLAYING') {
+          const crateCenterX = c.x + c.w / 2;
+          const crateCenterY = c.y + c.h / 2;
+          const dist = Math.hypot(player.x - crateCenterX, player.y - crateCenterY);
+
+          if (dist < 320 && hasLineOfSight(crateCenterX, crateCenterY, player.x, player.y)) {
+            ctx.save();
+            ctx.strokeStyle = mouse.isAttracting ? 'rgba(0, 242, 254, 0.75)' : 'rgba(255, 0, 85, 0.75)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y);
+            ctx.lineTo(crateCenterX, crateCenterY);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      });
+
+      // Goal Portal
+      if (goal) {
+        ctx.save();
+        ctx.fillStyle = '#10b981';
+        ctx.shadowColor = '#10b981';
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.arc(goal.x + goal.width / 2, goal.y + goal.height / 2, goal.width / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#a7f3d0';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Bonus Energy Cores
+      cores.forEach(c => {
+        if (c.collected) return;
+        ctx.save();
+        ctx.fillStyle = '#fbbf24';
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Particles (updated inside updatePhysics; rendered cleanly here)
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1.0;
+
+      // Player Ball
+      if (gameState === 'PLAYING' || gameState === 'LEVEL_CLEAR' || gameState === 'PAUSED') {
+        ctx.save();
+        ctx.fillStyle = '#00f2fe';
+        ctx.shadowColor = '#00f2fe';
+        ctx.shadowBlur = 20;
+
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(player.x - 3.5, player.y - 3.5, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Accurate Magnetic Target Beam & Reticle Rendering
+      if (gameState === 'PLAYING') {
+        ctx.save();
+        const targetType = mouse.activeTargetType;
+        
+        if (targetType === 'anchor' && mouse.activeTargetNode) {
+          const targetX = mouse.activeTargetNode.x;
+          const targetY = mouse.activeTargetNode.y;
+          const hasLOS = hasLineOfSight(player.x, player.y, targetX, targetY);
+
+          if ((mouse.isAttracting || mouse.isRepelling) && hasLOS) {
+            ctx.strokeStyle = mouse.isAttracting ? '#00f2fe' : '#ff0055';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y);
+            ctx.lineTo(targetX, targetY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // Target Ring around real Anchor Node
+          ctx.strokeStyle = !hasLOS ? '#475569' : (mouse.isAttracting ? '#00f2fe' : '#ff0055');
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(targetX, targetY, mouse.activeTargetNode.radius + 6, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (targetType === 'crate' && mouse.activeTargetObj) {
+          const crate = mouse.activeTargetObj;
+          const targetX = crate.x + crate.w / 2;
+          const targetY = crate.y + crate.h / 2;
+          const hasLOS = hasLineOfSight(player.x, player.y, targetX, targetY);
+
+          if ((mouse.isAttracting || mouse.isRepelling) && hasLOS) {
+            ctx.strokeStyle = mouse.isAttracting ? '#00f2fe' : '#ff0055';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y);
+            ctx.lineTo(targetX, targetY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // Highlight Targeted Crate Box
+          ctx.strokeStyle = mouse.isAttracting ? '#00f2fe' : '#ff0055';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(crate.x - 4, crate.y - 4, crate.w + 8, crate.h + 8);
+        } else if (mouse.isAttracting || mouse.isRepelling) {
+          // Free Aim Directional Line
+          const hasLOS = hasLineOfSight(player.x, player.y, mouse.x, mouse.y);
+          if (hasLOS) {
+            ctx.strokeStyle = mouse.isAttracting ? 'rgba(0, 242, 254, 0.4)' : 'rgba(255, 0, 85, 0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Subtle Crosshair Reticle instead of fake Node Ring
+            ctx.strokeStyle = mouse.isAttracting ? '#00f2fe' : '#ff0055';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(mouse.x, mouse.y, 6, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    let lastFrameTime = performance.now();
+    function gameLoop(timestamp) {
+      const now = timestamp || performance.now();
+      const dt = now - lastFrameTime;
+      lastFrameTime = now;
+      const dtScale = Number.isFinite(dt) && dt > 0 ? Math.min(2.2, Math.max(0.25, dt / 16.6667)) : 1;
+
+      updatePhysics(dtScale);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function showOverlay(title, desc, buttonText) {
+      document.getElementById('overlay-title').textContent = title;
+      document.getElementById('overlay-desc').textContent = desc;
+      document.getElementById('overlay-primary-btn').textContent = buttonText;
+      document.getElementById('overlay-screen').classList.remove('hidden');
+    }
+
+    function hideOverlay() {
+      document.getElementById('overlay-screen').classList.add('hidden');
+    }
+
+    function startLevelFromOverlay() {
+      hideOverlay();
+      if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        return;
+      }
+      if (gameState === 'GAME_WIN') {
+        currentLevelIndex = 0;
+      } else if (gameState === 'LEVEL_CLEAR') {
+        currentLevelIndex = Math.min(14, currentLevelIndex + 1);
+      }
+      loadLevel(currentLevelIndex);
+      gameState = 'PLAYING';
+    }
+
+    function togglePause() {
+      if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        showOverlay('PAUSED', `Stage ${currentLevelIndex + 1} paused.`, 'RESUME ▶');
+      } else if (gameState === 'PAUSED') {
+        hideOverlay();
+        gameState = 'PLAYING';
+      }
+    }
+
+    function restartCurrentLevel() {
+      hideOverlay();
+      loadLevel(currentLevelIndex);
+      gameState = 'PLAYING';
+    }
+
+    function skipLevel() {
+      hideOverlay();
+      if (currentLevelIndex < 14) {
+        if (currentLevelIndex + 2 > unlockedLevels) {
+          unlockedLevels = Math.min(15, currentLevelIndex + 2);
+          try { localStorage.setItem('mb_unlocked_level', String(unlockedLevels)); } catch {}
+        }
+        loadLevel(currentLevelIndex + 1);
+        gameState = 'PLAYING';
+      }
+    }
+
+    function openLevelSelect() {
+      const grid = document.getElementById('level-grid-container');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < 15; i++) {
+        const btn = document.createElement('button');
+        const isUnlocked = (i + 1) <= unlockedLevels;
+
+        btn.className = `h-14 rounded-2xl font-black font-tech text-sm flex flex-col items-center justify-center border transition active:scale-95 ${
+          isUnlocked
+            ? 'bg-slate-800/80 hover:bg-cyan-500/20 border-cyan-500/40 text-cyan-300 shadow-md'
+            : 'bg-slate-950/60 border-slate-800/80 text-slate-600 cursor-not-allowed'
+        }`;
+
+        btn.innerHTML = `<span>${i + 1}</span>`;
+
+        if (isUnlocked) {
+          btn.onclick = () => {
+            currentLevelIndex = i;
+            closeLevelSelect();
+            restartCurrentLevel();
+          };
+        } else {
+          btn.disabled = true;
+        }
+
+        grid.appendChild(btn);
+      }
+
+      document.getElementById('level-completion-stats').textContent = `Unlocked Stage: ${unlockedLevels} / 15`;
+      document.getElementById('modal-level-select').classList.remove('hidden');
+    }
+
+    function closeLevelSelect() {
+      document.getElementById('modal-level-select').classList.add('hidden');
+    }
+
+    const levelSelectModal = document.getElementById('modal-level-select');
+    if (levelSelectModal) {
+      levelSelectModal.addEventListener('click', (e) => {
+        if (e.target === levelSelectModal) closeLevelSelect();
+      });
+    }
+
+    function getCanvasCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    canvas.addEventListener('pointermove', (e) => {
+      const coords = getCanvasCoords(e.clientX, e.clientY);
+      mouse.x = coords.x;
+      mouse.y = coords.y;
+    });
+
+    let repelBtnHeld = false;
+    let canvasRepelHeld = false;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      initAudio();
+      const coords = getCanvasCoords(e.clientX, e.clientY);
+      mouse.x = coords.x;
+      mouse.y = coords.y;
+
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic events
+      }
+
+      if (e.button === 2 || touchRepelDefault) {
+        canvasRepelHeld = true;
+        mouse.isRepelling = true;
+        playSound('repel');
+      } else {
+        mouse.isAttracting = true;
+        playSound('attract');
+      }
+    });
+
+    const releaseCanvasPointer = (e) => {
+      mouse.isAttracting = false;
+      canvasRepelHeld = false;
+      if (!repelBtnHeld) mouse.isRepelling = false;
+      if (e && e.pointerId !== undefined) {
+        try { canvas.releasePointerCapture(e.pointerId); } catch {}
+      }
+    };
+    canvas.addEventListener('pointerup', releaseCanvasPointer);
+    canvas.addEventListener('pointercancel', releaseCanvasPointer);
+
+    const touchRepel = document.getElementById('touch-repel');
+    touchRepel.style.touchAction = 'none';
+    touchRepel.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      initAudio();
+      repelBtnHeld = true;
+      mouse.isRepelling = true;
+      playSound('repel');
+      try { touchRepel.setPointerCapture(e.pointerId); } catch {}
+    });
+    const releaseRepel = () => {
+      repelBtnHeld = false;
+      if (!canvasRepelHeld) mouse.isRepelling = false;
+    };
+    touchRepel.addEventListener('pointerup', releaseRepel);
+    touchRepel.addEventListener('pointercancel', releaseRepel);
+    touchRepel.addEventListener('pointerleave', releaseRepel);
+
+    window.addEventListener('blur', () => {
+      repelBtnHeld = false;
+      canvasRepelHeld = false;
+      mouse.isAttracting = false;
+      mouse.isRepelling = false;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      initAudio();
+      if (e.key === 'Escape' && levelSelectModal && !levelSelectModal.classList.contains('hidden')) {
+        closeLevelSelect();
+        return;
+      }
+      if (e.key === 'p' || e.key === 'P') {
+        togglePause();
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        toggleTouchPolarity();
+        return;
+      }
+      if (e.key === 'Enter' && (gameState === 'START' || gameState === 'LEVEL_CLEAR' || gameState === 'GAME_WIN' || gameState === 'PAUSED')) {
+        startLevelFromOverlay();
+        return;
+      }
+      if (e.key === 'r' || e.key === 'R') {
+        restartCurrentLevel();
+      }
+    });
+
+    loadLevel(0);
+    if (new URLSearchParams(window.location.search).get('autostart') === '1') {
+      startLevelFromOverlay();
+    }
+    requestAnimationFrame(gameLoop);
+
+  </script>
+</body>
+</html>

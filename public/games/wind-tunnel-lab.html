@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wind Tunnel Lab - Interactive 2D Airflow Simulation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .font-mono-code { font-family: 'IBM Plex Mono', monospace; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="bg-[#080B10] text-slate-100 min-h-screen flex flex-col justify-between items-center p-3 sm:p-5 overflow-x-hidden">
+  <div class="w-full max-w-5xl mx-auto flex flex-col gap-3 sm:gap-4 my-auto">
+
+    <!-- Header -->
+    <header class="w-full flex flex-wrap items-center justify-between gap-3 bg-[#0E1118] border border-white/10 p-3 sm:p-4 rounded-2xl">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-400/30 text-blue-400 flex items-center justify-center font-mono-code font-bold text-sm">
+          Re
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">Wind Tunnel Lab</h1>
+          <p class="text-[11px] sm:text-xs text-slate-400">Interactive 2D streamline &amp; aerodynamic probe</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-toggle" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-white transition active:scale-95 whitespace-nowrap">
+          Pause Flow
+        </button>
+        <button id="btn-trails" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-blue-300 transition active:scale-95 whitespace-nowrap">
+          Trails: On
+        </button>
+        <button id="btn-reset" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200 transition active:scale-95 whitespace-nowrap">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Telemetry Readouts -->
+    <div class="w-full grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono-code">
+      <div class="bg-[#0E1118] border border-white/10 rounded-xl p-2.5 flex items-center justify-between">
+        <span class="text-[10px] uppercase text-slate-400">q</span>
+        <span id="stat-q" class="text-xs sm:text-sm font-bold text-white">353 Pa</span>
+      </div>
+      <div class="bg-[#0E1118] border border-white/10 rounded-xl p-2.5 flex items-center justify-between">
+        <span class="text-[10px] uppercase text-slate-400">Re</span>
+        <span id="stat-re" class="text-xs sm:text-sm font-bold text-sky-300">400k</span>
+      </div>
+      <div class="bg-[#0E1118] border border-white/10 rounded-xl p-2.5 flex items-center justify-between">
+        <span class="text-[10px] uppercase text-slate-400">Cl</span>
+        <span id="stat-cl" class="text-xs sm:text-sm font-bold text-blue-400">0.66</span>
+      </div>
+      <div class="bg-[#0E1118] border border-white/10 rounded-xl p-2.5 flex items-center justify-between">
+        <span class="text-[10px] uppercase text-slate-400">Cd</span>
+        <span id="stat-cd" class="text-xs sm:text-sm font-bold text-emerald-400">0.08</span>
+      </div>
+      <div class="col-span-2 sm:col-span-1 bg-[#0E1118] border border-white/10 rounded-xl p-2.5 flex items-center justify-between">
+        <span class="text-[10px] uppercase text-slate-400">L/D</span>
+        <span id="stat-ld" class="text-xs sm:text-sm font-bold text-amber-300">8.2</span>
+      </div>
+    </div>
+
+    <!-- Airflow Canvas -->
+    <div id="stage-wrap" class="relative w-full aspect-[16/9] sm:aspect-[21/9] min-h-[240px] max-h-[56vh] bg-[#04060A] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+      <canvas id="tunnel-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+      <div class="absolute top-2.5 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code pointer-events-none">
+        <span id="regime-pill" class="px-2 py-0.5 rounded bg-black/70 border border-white/10 text-slate-200">
+          Streamlined · Drag probe anywhere
+        </span>
+        <span id="probe-readout" class="px-2 py-0.5 rounded bg-black/70 border border-amber-400/25 text-amber-200">
+          |V| 1.18x · Freestream
+        </span>
+      </div>
+    </div>
+
+    <!-- Interactive Controls Deck -->
+    <section class="w-full bg-[#0E1118] border border-white/10 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+      <div class="md:col-span-4 space-y-1.5">
+        <div class="text-[11px] font-mono-code uppercase tracking-wider text-slate-400">Obstacle Profile</div>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/40 border border-white/10">
+          <button data-shape="airfoil" class="shape-btn py-2 px-2 rounded-lg text-xs font-semibold bg-blue-600 text-white transition">Airfoil</button>
+          <button data-shape="cylinder" class="shape-btn py-2 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">Cylinder</button>
+          <button data-shape="plate" class="shape-btn py-2 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">Plate</button>
+        </div>
+      </div>
+
+      <div class="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label class="space-y-1.5 text-xs font-mono-code">
+          <div class="flex justify-between text-slate-300">
+            <span>Wind Velocity</span>
+            <strong id="lbl-speed" class="text-blue-400">24 m/s</strong>
+          </div>
+          <input id="input-speed" type="range" min="8" max="48" step="2" value="24" class="w-full accent-blue-500 h-2 cursor-pointer" />
+        </label>
+
+        <label id="aoa-wrap" class="space-y-1.5 text-xs font-mono-code transition-opacity">
+          <div class="flex justify-between text-slate-300">
+            <span>Angle of Attack</span>
+            <strong id="lbl-angle" class="text-sky-300">6°</strong>
+          </div>
+          <input id="input-angle" type="range" min="-12" max="18" step="1" value="6" class="w-full accent-sky-400 h-2 cursor-pointer" />
+        </label>
+      </div>
+    </section>
+
+    <footer class="text-center text-[11px] text-slate-500 py-1 font-mono-code">
+      Tap or drag on the tunnel canvas to reposition the Pitot velocity probe.
+    </footer>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('tunnel-canvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrap = document.getElementById('stage-wrap');
+
+    const statQ = document.getElementById('stat-q');
+    const statRe = document.getElementById('stat-re');
+    const statCl = document.getElementById('stat-cl');
+    const statCd = document.getElementById('stat-cd');
+    const statLd = document.getElementById('stat-ld');
+    const lblSpeed = document.getElementById('lbl-speed');
+    const lblAngle = document.getElementById('lbl-angle');
+    const inputSpeed = document.getElementById('input-speed');
+    const inputAngle = document.getElementById('input-angle');
+    const aoaWrap = document.getElementById('aoa-wrap');
+    const regimePill = document.getElementById('regime-pill');
+    const probeReadout = document.getElementById('probe-readout');
+    const btnToggle = document.getElementById('btn-toggle');
+    const btnTrails = document.getElementById('btn-trails');
+    const btnReset = document.getElementById('btn-reset');
+
+    let shape = 'airfoil';
+    let speed = 24;
+    let angle = 6;
+    let running = true;
+    let showTrails = true;
+    let logicalW = 900;
+    let logicalH = 380;
+    const probe = { rx: 0.48, ry: 0.36 };
+    let draggingProbe = false;
+
+    const PARTICLE_COUNT = 220;
+    let particles = [];
+
+    function calcWindCoefficients(s, deg) {
+      if (s === 'cylinder') return { cl: 0, cd: 1.17 };
+      if (s === 'plate') return { cl: 0, cd: 1.98 };
+      const stalled = Math.abs(deg) > 14;
+      const cl = stalled
+        ? 0.65 * Math.sign(deg)
+        : Number((0.11 * deg).toFixed(2));
+      const cd = stalled
+        ? Number((0.28 + Math.abs(deg) * 0.032).toFixed(2))
+        : Number((0.035 + 0.004 * deg * deg).toFixed(2));
+      return { cl: Number(cl.toFixed(2)), cd };
+    }
+
+    function updateTelemetry() {
+      const q = Math.round(0.5 * 1.225 * speed * speed);
+      const re = Math.round((speed * 0.25) / 0.000015);
+      const { cl, cd } = calcWindCoefficients(shape, angle);
+      const ld = cd > 0 ? (Math.abs(cl) / cd).toFixed(1) : '0.0';
+      const stalled = shape === 'airfoil' && Math.abs(angle) > 14;
+
+      statQ.textContent = `${q} Pa`;
+      statRe.textContent = `${(re / 1000).toFixed(0)}k`;
+      statCl.textContent = cl.toFixed(2);
+      statCd.textContent = cd.toFixed(2);
+      statLd.textContent = ld;
+      lblSpeed.textContent = `${speed} m/s`;
+      lblAngle.textContent = `${angle}°`;
+
+      if (shape === 'airfoil') {
+        regimePill.textContent = stalled
+          ? 'Stall Warning · Flow Separation'
+          : 'Streamlined · Drag probe anywhere';
+      } else if (shape === 'cylinder') {
+        regimePill.textContent = 'Von Kármán Wake · Moderate Drag';
+      } else {
+        regimePill.textContent = 'Bluff Body · High Turbulent Drag';
+      }
+
+      inputAngle.disabled = shape !== 'airfoil';
+      aoaWrap.classList.toggle('opacity-40', shape !== 'airfoil');
+    }
+
+    function seedParticles() {
+      particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => ({
+        x: (i / PARTICLE_COUNT) * logicalW,
+        y: (i * 37) % Math.max(100, logicalH),
+        vx: 2.5,
+        vy: 0,
+      }));
+    }
+
+    function resize() {
+      const rect = stageWrap.getBoundingClientRect();
+      logicalW = Math.max(280, Math.floor(rect.width));
+      logicalH = Math.max(220, Math.floor(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(logicalW * dpr);
+      canvas.height = Math.round(logicalH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#04060A';
+      ctx.fillRect(0, 0, logicalW, logicalH);
+    }
+
+    function drawObstacle(cx, cy) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (shape === 'airfoil') {
+        ctx.rotate((angle * Math.PI) / 180);
+        const len = Math.min(156, logicalW * 0.24);
+        ctx.beginPath();
+        ctx.moveTo(-len * 0.45, 0);
+        ctx.bezierCurveTo(-len * 0.36, -24, len * 0.1, -20, len * 0.55, 0);
+        ctx.bezierCurveTo(len * 0.1, 14, -len * 0.36, 16, -len * 0.45, 0);
+        ctx.closePath();
+        ctx.fillStyle = '#1E293B';
+        ctx.fill();
+        ctx.strokeStyle = '#60A5FA';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (shape === 'cylinder') {
+        const rad = Math.min(34, logicalH * 0.135);
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.fillStyle = '#1E293B';
+        ctx.fill();
+        ctx.strokeStyle = '#34D399';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        const halfH = Math.min(42, logicalH * 0.17);
+        ctx.fillStyle = '#1E293B';
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-8, -halfH, 16, halfH * 2);
+        ctx.strokeRect(-8, -halfH, 16, halfH * 2);
+      }
+      ctx.restore();
+    }
+
+    function setProbeFromClient(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      probe.rx = Math.max(0.06, Math.min(0.94, (clientX - rect.left) / Math.max(1, rect.width)));
+      probe.ry = Math.max(0.12, Math.min(0.88, (clientY - rect.top) / Math.max(1, rect.height)));
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      draggingProbe = true;
+      setProbeFromClient(e.clientX, e.clientY);
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (draggingProbe) setProbeFromClient(e.clientX, e.clientY);
+    });
+    const endDrag = () => { draggingProbe = false; };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    document.querySelectorAll('.shape-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        shape = btn.dataset.shape;
+        document.querySelectorAll('.shape-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'shape-btn py-2 px-2 rounded-lg text-xs font-semibold bg-blue-600 text-white transition'
+            : 'shape-btn py-2 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+        });
+        updateTelemetry();
+      });
+    });
+
+    inputSpeed.addEventListener('input', () => { speed = Number(inputSpeed.value); updateTelemetry(); });
+    inputAngle.addEventListener('input', () => { angle = Number(inputAngle.value); updateTelemetry(); });
+
+    btnToggle.addEventListener('click', () => {
+      running = !running;
+      btnToggle.textContent = running ? 'Pause Flow' : 'Resume Flow';
+    });
+    btnTrails.addEventListener('click', () => {
+      showTrails = !showTrails;
+      btnTrails.textContent = showTrails ? 'Trails: On' : 'Trails: Off';
+    });
+    btnReset.addEventListener('click', () => {
+      shape = 'airfoil';
+      speed = 24;
+      angle = 6;
+      running = true;
+      showTrails = true;
+      probe.rx = 0.48;
+      probe.ry = 0.36;
+      inputSpeed.value = '24';
+      inputAngle.value = '6';
+      btnToggle.textContent = 'Pause Flow';
+      btnTrails.textContent = 'Trails: On';
+      document.querySelectorAll('.shape-btn').forEach((b) => {
+        b.className = b.dataset.shape === 'airfoil'
+          ? 'shape-btn py-2 px-2 rounded-lg text-xs font-semibold bg-blue-600 text-white transition'
+          : 'shape-btn py-2 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+      });
+      seedParticles();
+      updateTelemetry();
+    });
+
+    let lastNow = performance.now();
+    function tick(now) {
+      const dtRaw = now - lastNow;
+      lastNow = now;
+      const dt = Number.isFinite(dtRaw) && dtRaw > 0 ? Math.min(2.2, Math.max(0.25, dtRaw / 16.6667)) : 1;
+
+      ctx.fillStyle = showTrails ? 'rgba(4, 6, 10, 0.22)' : '#04060A';
+      ctx.fillRect(0, 0, logicalW, logicalH);
+
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.06)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < logicalW; x += 56) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, logicalH);
+        ctx.stroke();
+      }
+
+      const cx = logicalW * 0.34;
+      const cy = logicalH * 0.5;
+      const flowBase = 1.6 + speed * 0.095;
+      const radius = shape === 'cylinder' ? Math.min(38, logicalH * 0.16) : Math.min(52, logicalH * 0.21);
+      const blend = 1 - Math.pow(0.75, dt);
+
+      for (const p of particles) {
+        const dx = p.x - cx;
+        const dy = p.y - cy;
+        const dist = Math.hypot(dx * (shape === 'airfoil' ? 0.62 : 1), dy);
+        let tvx = flowBase;
+        let tvy = 0;
+
+        if (dist < radius * 2.2 && dist > 1) {
+          const strength = Math.pow(1 - dist / (radius * 2.2), 1.35);
+          const deflectY = dy >= 0 ? 1 : -1;
+          if (shape === 'airfoil') {
+            const aoa = (angle * Math.PI) / 180;
+            const sideBoost = dy < 0 ? 1 + Math.max(0, aoa) * 1.45 : 1 - Math.max(0, aoa) * 0.4;
+            tvx = flowBase * (1 + strength * 0.55) * sideBoost;
+            tvy = deflectY * strength * flowBase * 0.85 + Math.sin(aoa) * (dx > 0 ? strength * 1.6 : -strength * 0.5);
+            if (Math.abs(angle) > 14 && dx > 12 && Math.abs(dy) < radius * 0.9) {
+              tvy += Math.sin(p.x * 0.09 + now * 0.011) * 2.0;
+              tvx *= 0.65;
+            }
+          } else if (shape === 'cylinder') {
+            tvx = flowBase * (1 + strength * 0.42);
+            tvy = deflectY * strength * flowBase * 1.2;
+            if (dx > 4 && Math.abs(dy) < radius * 0.95) {
+              tvy += Math.sin(p.x * 0.08 + now * 0.008) * 1.5;
+              tvx *= 0.64;
+            }
+          } else {
+            tvx = dx > 0 && Math.abs(dy) < radius * 0.85 ? flowBase * 0.4 : flowBase * (1 + strength * 0.68);
+            tvy = deflectY * strength * flowBase * 1.65;
+            if (dx > 8 && Math.abs(dy) < radius * 1.1) {
+              tvy += Math.sin(p.x * 0.08 + now * 0.01) * 2.2;
+            }
+          }
+        }
+
+        const prevX = p.x;
+        const prevY = p.y;
+        if (running) {
+          p.vx += (tvx - p.vx) * blend;
+          p.vy += (tvy - p.vy) * blend;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+
+        const rel = Math.hypot(p.vx, p.vy) / Math.max(0.5, flowBase);
+        ctx.strokeStyle = rel > 1.28 ? 'rgba(251, 191, 36, 0.9)' : rel > 1.03 ? 'rgba(52, 211, 153, 0.85)' : 'rgba(96, 165, 250, 0.78)';
+        ctx.lineWidth = showTrails ? 1.6 : 2.2;
+        ctx.beginPath();
+        ctx.moveTo(showTrails ? prevX : p.x - p.vx * 2, showTrails ? prevY : p.y - p.vy * 2);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+
+        if (running && (p.x > logicalW + 12 || p.y < -14 || p.y > logicalH + 14)) {
+          p.x = -Math.random() * 24;
+          p.y = Math.random() * logicalH;
+          p.vx = flowBase;
+          p.vy = 0;
+        }
+      }
+
+      drawObstacle(cx, cy);
+
+      // Probe reticle + velocity readout
+      const px = probe.rx * logicalW;
+      const py = probe.ry * logicalH;
+      const pdx = px - cx;
+      const pdy = py - cy;
+      const pDist = Math.hypot(pdx * (shape === 'airfoil' ? 0.62 : 1), pdy);
+      let ratio = 1.0;
+      let regime = 'Freestream';
+      if (pDist < radius * 2.2) {
+        const s = Math.pow(1 - pDist / (radius * 2.2), 1.35);
+        if (pdx > 8 && Math.abs(pdy) < radius * 0.95 && (shape !== 'airfoil' || Math.abs(angle) > 14)) {
+          ratio = Math.max(0.32, 0.7 - s * 0.34);
+          regime = 'Turbulent Wake';
+        } else {
+          ratio = 1 + s * 0.56;
+          regime = pdy < 0 ? 'Low-P Suction' : 'Deflected Flow';
+        }
+      }
+      probeReadout.textContent = `|V| ${ratio.toFixed(2)}x · ${regime}`;
+
+      ctx.save();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px, py, 8, 0, Math.PI * 2);
+      ctx.moveTo(px - 14, py);
+      ctx.lineTo(px + 14, py);
+      ctx.moveTo(px, py - 14);
+      ctx.lineTo(px, py + 14);
+      ctx.stroke();
+      ctx.restore();
+
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    seedParticles();
+    updateTelemetry();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

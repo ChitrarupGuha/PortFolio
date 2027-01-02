@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minimalist Canvas Snake</title>
+  <!-- Tailwind CSS CDN for visual styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    canvas {
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+    /* Touch button active feedback */
+    .btn-touch {
+      touch-action: manipulation;
+    }
+    .btn-touch:active {
+      transform: scale(0.92);
+    }
+    @media (pointer: coarse) {
+      #touch-dpad {
+        display: grid !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between items-center p-4 selection:bg-emerald-500 selection:text-white">
+
+  <div class="w-full max-w-md mx-auto flex flex-col items-center gap-3 sm:gap-4 my-auto">
+    
+    <!-- Top Bar with Score & Controls -->
+    <header class="w-full flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 p-3 sm:p-4 rounded-2xl shadow-xl">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-emerald-500/20 text-emerald-400 rounded-xl flex items-center justify-center font-black text-lg sm:text-xl border border-emerald-500/30">
+          🐍
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Snake</h1>
+          <p class="text-[11px] text-slate-400">Len <span id="length-val" class="text-emerald-400 font-bold">3</span> &bull; Classic Arcade</p>
+        </div>
+      </div>
+
+      <!-- Scoreboard & Controls Display -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <button id="speed-btn" onclick="toggleSpeed()" title="Toggle Speed (1x / 1.4x)" class="bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 font-bold px-2.5 py-1.5 rounded-xl text-xs transition active:scale-95">
+          1x
+        </button>
+        <button id="sound-btn" onclick="toggleSound()" aria-label="Toggle Sound" title="Toggle Sound" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold px-2.5 py-1.5 rounded-xl text-xs transition active:scale-95">
+          🔊
+        </button>
+        <button id="pause-btn" onclick="togglePause()" disabled class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 font-semibold px-2.5 py-1.5 rounded-xl text-xs transition active:scale-95 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed">
+          <span id="pause-icon">⏸️</span>
+          <span id="pause-btn-text" class="hidden sm:inline">Pause</span>
+        </button>
+
+        <div class="flex gap-1.5 text-center">
+          <div class="bg-slate-800/80 px-2.5 py-1 rounded-xl border border-slate-700/60">
+            <p class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Score</p>
+            <p id="score-val" class="text-sm sm:text-lg font-extrabold text-emerald-400">0</p>
+          </div>
+          <div class="bg-slate-800/80 px-2.5 py-1 rounded-xl border border-slate-700/60">
+            <p class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">High</p>
+            <p id="high-score-val" class="text-sm sm:text-lg font-extrabold text-amber-400">0</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Level Selector Tabs -->
+    <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-semibold">
+      <button id="lvl-btn-1" class="lvl-btn py-2 px-1 bg-emerald-600 text-white rounded-xl border border-emerald-500 shadow transition active:scale-95 text-center" onclick="selectLevel(1)">
+        Lvl 1: Border
+      </button>
+      <button id="lvl-btn-2" class="lvl-btn py-2 px-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition active:scale-95 text-center" onclick="selectLevel(2)">
+        Lvl 2: No Border
+      </button>
+      <button id="lvl-btn-3" class="lvl-btn py-2 px-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition active:scale-95 text-center" onclick="selectLevel(3)">
+        Lvl 3: Border + Walls
+      </button>
+      <button id="lvl-btn-4" class="lvl-btn py-2 px-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition active:scale-95 text-center" onclick="selectLevel(4)">
+        Lvl 4: No Border + Walls
+      </button>
+    </div>
+
+    <!-- Game Canvas Box -->
+    <div class="relative w-full aspect-square bg-slate-900 border border-slate-800 rounded-2xl p-2 shadow-2xl flex items-center justify-center overflow-hidden">
+      <canvas id="game-canvas" width="400" height="400" class="w-full h-full bg-slate-950 rounded-xl"></canvas>
+
+      <!-- Overlay Screen for Pause/Game Over/Start -->
+      <div id="overlay" class="absolute inset-2 bg-slate-950/85 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-6 text-center transition-all duration-300">
+        <h2 id="overlay-title" class="text-2xl font-extrabold text-white mb-2">Level 1: Border</h2>
+        <p id="overlay-desc" class="text-sm text-slate-400 mb-5">Classic Snake. Swipe or use D-pad. Catch golden fruit (+30 pts)!</p>
+        <button id="start-btn" class="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm rounded-xl shadow-lg shadow-emerald-500/25 active:scale-95 transition">
+          Start Game
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile & Touch On-screen Controls -->
+    <div id="touch-dpad" class="w-full max-w-[280px] grid grid-cols-3 gap-2 pt-1 md:hidden">
+      <div></div>
+      <button id="btn-up" aria-label="Move Up" class="btn-touch h-12 bg-slate-800 hover:bg-slate-700 active:bg-emerald-600 rounded-xl border border-slate-700 text-slate-200 font-bold flex items-center justify-center text-xl shadow">
+        ▲
+      </button>
+      <div></div>
+      <button id="btn-left" aria-label="Move Left" class="btn-touch h-12 bg-slate-800 hover:bg-slate-700 active:bg-emerald-600 rounded-xl border border-slate-700 text-slate-200 font-bold flex items-center justify-center text-xl shadow">
+        ◀
+      </button>
+      <button id="btn-down" aria-label="Move Down" class="btn-touch h-12 bg-slate-800 hover:bg-slate-700 active:bg-emerald-600 rounded-xl border border-slate-700 text-slate-200 font-bold flex items-center justify-center text-xl shadow">
+        ▼
+      </button>
+      <button id="btn-right" aria-label="Move Right" class="btn-touch h-12 bg-slate-800 hover:bg-slate-700 active:bg-emerald-600 rounded-xl border border-slate-700 text-slate-200 font-bold flex items-center justify-center text-xl shadow">
+        ▶
+      </button>
+    </div>
+
+  </div>
+
+  <footer class="text-xs text-slate-500 font-medium py-2">
+    Canvas Snake Game &bull; Built with Vanilla JavaScript
+  </footer>
+
+  <script>
+    /* ==========================================
+       GAME CONFIGURATION & CONSTANTS
+       ========================================== */
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const GRID_SIZE = 20; // 20x20 grid
+    const TILE_SIZE = canvas.width / GRID_SIZE; // 400 / 20 = 20px per tile
+    const BASE_GAME_SPEED = 100; // milliseconds per frame step
+
+    /* Web Audio SFX Synth */
+    let soundEnabled = true;
+    let audioCtx = null;
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      } catch {
+        audioCtx = null;
+      }
+    }
+    function playSfx(type) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (type === 'eat') {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(440, now);
+        o.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now + 0.08);
+      } else if (type === 'bonus') {
+        [587.33, 783.99, 1046.5].forEach((freq, i) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.045);
+          g.gain.setValueAtTime(0.15, now + i * 0.045);
+          g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.045 + 0.16);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.16);
+        });
+      } else if (type === 'gameover') {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(210, now);
+        o.frequency.exponentialRampToValueAtTime(70, now + 0.25);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now + 0.25);
+      }
+    }
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('sound-btn');
+      if (btn) btn.textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    /* DOM Elements */
+    const scoreValEl = document.getElementById('score-val');
+    const highScoreValEl = document.getElementById('high-score-val');
+    const lengthValEl = document.getElementById('length-val');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayDesc = document.getElementById('overlay-desc');
+    const startBtn = document.getElementById('start-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const pauseBtnText = document.getElementById('pause-btn-text');
+    const pauseIcon = document.getElementById('pause-icon');
+    const speedBtn = document.getElementById('speed-btn');
+
+    /* Level Definitions */
+    const LEVEL_CONFIGS = {
+      1: {
+        title: 'Level 1: Border',
+        desc: 'Classic mode. Outer border is fatal. Catch golden fruit (+30 pts)!',
+        hasBorder: true,
+        hasWalls: false
+      },
+      2: {
+        title: 'Level 2: No Border',
+        desc: 'Wrap-around mode. Pass through edges to exit the opposite side.',
+        hasBorder: false,
+        hasWalls: false
+      },
+      3: {
+        title: 'Level 3: Border + Walls',
+        desc: 'Outer border is fatal AND inner obstacle walls are added.',
+        hasBorder: true,
+        hasWalls: true
+      },
+      4: {
+        title: 'Level 4: No Border + Walls',
+        desc: 'Wrap-around outer borders WITH inner obstacle walls.',
+        hasBorder: false,
+        hasWalls: true
+      }
+    };
+
+    /* Game State Variables */
+    let currentLevel = 1;
+    let obstacleWalls = [];
+    let snake = [];
+    let food = { x: 0, y: 0 };
+    let bonusFood = null; // { x, y, ttlTicks, maxTicks }
+    let applesSinceBonus = 0;
+    let dx = 1; // horizontal velocity
+    let dy = 0; // vertical velocity
+    let dirQueue = [];
+    let score = 0;
+    let highScore = 0;
+    let fastMode = false;
+
+    function getLevelHighScore(lvl) {
+      try {
+        return parseInt(localStorage.getItem(`snake_high_score_${lvl}`) || localStorage.getItem('snake_high_score') || '0', 10) || 0;
+      } catch {
+        return 0;
+      }
+    }
+    function saveLevelHighScore(lvl, val) {
+      try {
+        localStorage.setItem(`snake_high_score_${lvl}`, String(val));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+
+    function getStepMs() {
+      return fastMode ? 72 : BASE_GAME_SPEED;
+    }
+
+    function toggleSpeed() {
+      fastMode = !fastMode;
+      if (speedBtn) speedBtn.textContent = fastMode ? '1.4x' : '1x';
+      if (isRunning && !isPaused) {
+        clearInterval(gameInterval);
+        gameInterval = setInterval(gameLoop, getStepMs());
+      }
+    }
+
+    let gameInterval = null;
+    let countdownInterval = null;
+    let countdownTimeout = null;
+    let countdownVal = 3;
+    let isRunning = false;
+    let isPaused = false;
+    let isCountingDown = false;
+
+    highScore = getLevelHighScore(currentLevel);
+    highScoreValEl.textContent = highScore;
+
+    function drawRoundedRect(context, x, y, w, h, r) {
+      const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+      context.beginPath();
+      if (typeof context.roundRect === 'function') {
+        context.roundRect(x, y, w, h, radius);
+        return;
+      }
+      context.moveTo(x + radius, y);
+      context.lineTo(x + w - radius, y);
+      context.quadraticCurveTo(x + w, y, x + w, y + radius);
+      context.lineTo(x + w, y + h - radius);
+      context.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      context.lineTo(x + radius, y + h);
+      context.quadraticCurveTo(x, y + h, x, y + h - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+    }
+
+    /**
+     * Generates internal wall obstacle layout for levels 3 and 4.
+     */
+    function buildLevelWalls() {
+      if (!LEVEL_CONFIGS[currentLevel].hasWalls) {
+        obstacleWalls = [];
+        return;
+      }
+
+      obstacleWalls = [];
+      // Corner L-shaped pillars
+      const wallCoords = [
+        // Top-left pillar
+        { x: 4, y: 4 }, { x: 5, y: 4 }, { x: 4, y: 5 },
+        // Top-right pillar
+        { x: 15, y: 4 }, { x: 14, y: 4 }, { x: 15, y: 5 },
+        // Bottom-left pillar
+        { x: 4, y: 15 }, { x: 5, y: 15 }, { x: 4, y: 14 },
+        // Bottom-right pillar
+        { x: 15, y: 15 }, { x: 14, y: 15 }, { x: 15, y: 14 },
+        // Center block
+        { x: 9, y: 9 }, { x: 10, y: 9 }, { x: 9, y: 10 }, { x: 10, y: 10 }
+      ];
+
+      obstacleWalls = wallCoords;
+    }
+
+    /**
+     * Changes active level selection safely anytime (even mid-run or paused).
+     */
+    function selectLevel(levelNum) {
+      if (countdownInterval) clearInterval(countdownInterval);
+      if (countdownTimeout) clearTimeout(countdownTimeout);
+      if (gameInterval) clearInterval(gameInterval);
+      isCountingDown = false;
+      isRunning = false;
+      isPaused = false;
+      currentLevel = levelNum;
+
+      highScore = getLevelHighScore(currentLevel);
+      highScoreValEl.textContent = highScore;
+
+      pauseBtn.disabled = true;
+      pauseBtnText.textContent = 'Pause';
+      pauseIcon.textContent = '⏸️';
+      startBtn.classList.remove('hidden');
+
+      // Update button visual styles
+      document.querySelectorAll('.lvl-btn').forEach((btn, index) => {
+        if (index + 1 === levelNum) {
+          btn.className = 'lvl-btn py-2 px-1 bg-emerald-600 text-white rounded-xl border border-emerald-500 shadow transition active:scale-95 text-center';
+        } else {
+          btn.className = 'lvl-btn py-2 px-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition active:scale-95 text-center';
+        }
+      });
+
+      // Update Overlay texts
+      const cfg = LEVEL_CONFIGS[currentLevel];
+      overlayTitle.textContent = cfg.title;
+      overlayDesc.textContent = cfg.desc;
+      startBtn.textContent = 'Start Game';
+      overlay.classList.remove('hidden');
+
+      resetGame();
+      render();
+    }
+
+    /**
+     * Initializes or resets game variables to start a fresh game.
+     */
+    function resetGame() {
+      buildLevelWalls();
+
+      // Centered starting snake
+      snake = [
+        { x: 2, y: 10 },
+        { x: 1, y: 10 },
+        { x: 0, y: 10 }
+      ];
+      dx = 1;
+      dy = 0;
+      dirQueue = [];
+      score = 0;
+      bonusFood = null;
+      applesSinceBonus = 0;
+      scoreValEl.textContent = score;
+      if (lengthValEl) lengthValEl.textContent = snake.length;
+
+      spawnFood();
+    }
+
+    function getFreeCells() {
+      const free = [];
+      for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+          const onSnake = snake.some(s => s.x === x && s.y === y);
+          const onWall = obstacleWalls.some(w => w.x === x && w.y === y);
+          const onFood = food && food.x === x && food.y === y;
+          const onBonus = bonusFood && bonusFood.x === x && bonusFood.y === y;
+          if (!onSnake && !onWall && !onFood && !onBonus) {
+            free.push({ x, y });
+          }
+        }
+      }
+      return free;
+    }
+
+    /**
+     * Spawns food safely by sampling available free cells.
+     */
+    function spawnFood() {
+      const free = [];
+      for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+          const onSnake = snake.some(s => s.x === x && s.y === y);
+          const onWall = obstacleWalls.some(w => w.x === x && w.y === y);
+          const onBonus = bonusFood && bonusFood.x === x && bonusFood.y === y;
+          if (!onSnake && !onWall && !onBonus) free.push({ x, y });
+        }
+      }
+      if (free.length === 0) {
+        victoryGame();
+        return;
+      }
+      food = free[Math.floor(Math.random() * free.length)];
+    }
+
+    function spawnBonusFood() {
+      const free = getFreeCells();
+      if (free.length === 0) return;
+      const cell = free[Math.floor(Math.random() * free.length)];
+      bonusFood = { x: cell.x, y: cell.y, ttlTicks: 75, maxTicks: 75 };
+    }
+
+    /**
+     * Main game loop executed on every tick.
+     */
+    function gameLoop() {
+      update();
+      render();
+    }
+
+    /**
+     * Starts a reverse countdown delay before moving or resuming the snake.
+     * @param {boolean} isResume - Whether this countdown is for resuming a paused game.
+     */
+    function startCountdown(isResume = false) {
+      if (!isResume) {
+        resetGame();
+        render();
+      }
+
+      isCountingDown = true;
+      countdownVal = 3;
+
+      pauseBtn.disabled = true;
+
+      // Update Overlay UI for Countdown
+      overlayTitle.textContent = isResume ? 'Resuming Game...' : 'Get Ready!';
+      overlayDesc.innerHTML = `<span id="countdown-num" class="text-6xl font-black text-emerald-400 block my-3 transition-transform animate-pulse">3</span>Hands on controls!`;
+      startBtn.classList.add('hidden');
+      overlay.classList.remove('hidden');
+
+      if (countdownInterval) clearInterval(countdownInterval);
+
+      countdownInterval = setInterval(() => {
+        countdownVal--;
+        const countNumEl = document.getElementById('countdown-num');
+        
+        if (countdownVal > 0) {
+          if (countNumEl) countNumEl.textContent = countdownVal;
+        } else {
+          if (countNumEl) {
+            countNumEl.textContent = 'GO!';
+            countNumEl.className = 'text-6xl font-black text-amber-400 block my-3 transition-transform scale-110';
+          }
+          clearInterval(countdownInterval);
+          countdownTimeout = setTimeout(() => {
+            isCountingDown = false;
+            startBtn.classList.remove('hidden');
+            if (isResume) {
+              finishResume();
+            } else {
+              startGameLoop();
+            }
+          }, 400);
+        }
+      }, 800);
+    }
+
+    /**
+     * Starts the main game loop timer after countdown completes.
+     */
+    function startGameLoop() {
+      isRunning = true;
+      isPaused = false;
+      
+      pauseBtn.disabled = false;
+      pauseBtnText.textContent = 'Pause';
+      pauseIcon.textContent = '⏸️';
+
+      overlay.classList.add('hidden');
+      
+      if (gameInterval) clearInterval(gameInterval);
+      gameInterval = setInterval(gameLoop, getStepMs());
+    }
+
+    /**
+     * Toggles pause/resume state during active gameplay.
+     */
+    function togglePause() {
+      if ((!isRunning && !isPaused) || isCountingDown) return;
+      if (isPaused) {
+        resumeGame();
+      } else {
+        pauseGame();
+      }
+    }
+
+    /**
+     * Pauses active game loop.
+     */
+    function pauseGame() {
+      if (!isRunning || isPaused) return;
+      isPaused = true;
+      clearInterval(gameInterval);
+
+      pauseBtnText.textContent = 'Resume';
+      pauseIcon.textContent = '▶️';
+
+      overlayTitle.textContent = 'Game Paused';
+      overlayDesc.textContent = 'Take a breather! Click Resume when you are ready.';
+      startBtn.textContent = 'Resume Game';
+      overlay.classList.remove('hidden');
+    }
+
+    /**
+     * Resumes paused game with a brief countdown.
+     */
+    function resumeGame() {
+      if (!isRunning || !isPaused) return;
+      startCountdown(true);
+    }
+
+    /**
+     * Restores game interval after resume countdown completes.
+     */
+    function finishResume() {
+      isPaused = false;
+
+      pauseBtn.disabled = false;
+      pauseBtnText.textContent = 'Pause';
+      pauseIcon.textContent = '⏸️';
+
+      overlay.classList.add('hidden');
+      gameInterval = setInterval(gameLoop, getStepMs());
+    }
+
+    function victoryGame() {
+      isRunning = false;
+      isPaused = false;
+      clearInterval(gameInterval);
+      pauseBtn.disabled = true;
+      playSfx('bonus');
+      if (score > highScore) {
+        highScore = score;
+        saveLevelHighScore(currentLevel, highScore);
+        highScoreValEl.textContent = highScore;
+      }
+      overlayTitle.textContent = 'Board Cleared!';
+      overlayDesc.textContent = `Perfect! Scored ${score} pts in ${LEVEL_CONFIGS[currentLevel].title}.`;
+      startBtn.textContent = 'Play Again';
+      overlay.classList.remove('hidden');
+    }
+
+    /**
+     * Handles game over scenario.
+     */
+    function gameOver() {
+      isRunning = false;
+      isPaused = false;
+      clearInterval(gameInterval);
+      playSfx('gameover');
+
+      pauseBtn.disabled = true;
+      pauseBtnText.textContent = 'Pause';
+      pauseIcon.textContent = '⏸️';
+
+      // Update High Score if current score beat it
+      if (score > highScore) {
+        highScore = score;
+        saveLevelHighScore(currentLevel, highScore);
+        highScoreValEl.textContent = highScore;
+      }
+
+      // Show Overlay with final results
+      overlayTitle.textContent = 'Game Over!';
+      overlayDesc.textContent = `Scored ${score} pts in ${LEVEL_CONFIGS[currentLevel].title}. ${score >= highScore && score > 0 ? 'New Best Score! 🎉' : ''}`;
+      startBtn.textContent = 'Play Again';
+      overlay.classList.remove('hidden');
+    }
+
+    /**
+     * Handles game logic updates (movement, collision, wrap-around, eating food).
+     */
+    function update() {
+      // Apply buffered directional changes
+      if (dirQueue.length > 0) {
+        const next = dirQueue.shift();
+        dx = next.dx;
+        dy = next.dy;
+      }
+
+      // Calculate candidate new head position
+      let newX = snake[0].x + dx;
+      let newY = snake[0].y + dy;
+
+      const hasBorder = LEVEL_CONFIGS[currentLevel].hasBorder;
+
+      // Outer Boundary Handling
+      if (hasBorder) {
+        // Outer wall collision causes game over
+        if (newX < 0 || newX >= GRID_SIZE || newY < 0 || newY >= GRID_SIZE) {
+          gameOver();
+          return;
+        }
+      } else {
+        // No border: Wrap around screen edges
+        if (newX < 0) newX = GRID_SIZE - 1;
+        else if (newX >= GRID_SIZE) newX = 0;
+
+        if (newY < 0) newY = GRID_SIZE - 1;
+        else if (newY >= GRID_SIZE) newY = 0;
+      }
+
+      const head = { x: newX, y: newY };
+
+      // Collision Check: Inner Obstacle Walls (Level 3 & 4)
+      const hitWall = obstacleWalls.some(w => w.x === head.x && w.y === head.y);
+      if (hitWall) {
+        gameOver();
+        return;
+      }
+
+      // Check if snake ate regular food or bonus food BEFORE self-collision check (tail vacates if not growing)
+      const ateRegular = head.x === food.x && head.y === food.y;
+      const ateBonus = bonusFood && head.x === bonusFood.x && head.y === bonusFood.y;
+      const willGrow = ateRegular || ateBonus;
+
+      const checkLimit = willGrow ? snake.length : snake.length - 1;
+      for (let i = 0; i < checkLimit; i++) {
+        if (snake[i].x === head.x && snake[i].y === head.y) {
+          gameOver();
+          return;
+        }
+      }
+
+      // Move snake forward by adding new head
+      snake.unshift(head);
+
+      if (ateRegular) {
+        score += 10;
+        applesSinceBonus++;
+        scoreValEl.textContent = score;
+        if (lengthValEl) lengthValEl.textContent = snake.length;
+        playSfx('eat');
+        spawnFood();
+        if (applesSinceBonus >= 5 && !bonusFood) {
+          applesSinceBonus = 0;
+          spawnBonusFood();
+        }
+      } else if (ateBonus) {
+        score += 30;
+        bonusFood = null;
+        scoreValEl.textContent = score;
+        if (lengthValEl) lengthValEl.textContent = snake.length;
+        playSfx('bonus');
+      } else {
+        snake.pop();
+      }
+
+      if (bonusFood) {
+        bonusFood.ttlTicks--;
+        if (bonusFood.ttlTicks <= 0) bonusFood = null;
+      }
+    }
+
+    /**
+     * Draws the current frame onto the HTML5 Canvas.
+     */
+    function render() {
+      // Clear Canvas Background
+      ctx.fillStyle = '#020617'; // slate-950
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw Subdued Grid Lines
+      ctx.strokeStyle = '#0f172a'; // slate-900
+      ctx.lineWidth = 1;
+      for (let i = 0; i < GRID_SIZE; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * TILE_SIZE, 0);
+        ctx.lineTo(i * TILE_SIZE, canvas.height);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, i * TILE_SIZE);
+        ctx.lineTo(canvas.width, i * TILE_SIZE);
+        ctx.stroke();
+      }
+
+      // Draw Outer Border Visual Indicator for Level 1 & Level 3
+      if (LEVEL_CONFIGS[currentLevel].hasBorder) {
+        ctx.strokeStyle = '#ef4444'; // Red outer border
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+      } else {
+        ctx.strokeStyle = '#0284c7'; // Blue dashed wrap indicator
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+        ctx.setLineDash([]); // Reset line dash
+      }
+
+      // Draw Obstacle Walls (Level 3 & 4)
+      ctx.fillStyle = '#64748b'; // slate-500
+      obstacleWalls.forEach(w => {
+        const x = w.x * TILE_SIZE + 1;
+        const y = w.y * TILE_SIZE + 1;
+        const size = TILE_SIZE - 2;
+        drawRoundedRect(ctx, x, y, size, size, 4);
+        ctx.fill();
+        ctx.strokeStyle = '#475569';
+        ctx.strokeRect(x + 3, y + 3, size - 6, size - 6);
+      });
+
+      // Draw Food (Bright Rose Circle)
+      ctx.fillStyle = '#f43f5e'; // rose-500
+      ctx.beginPath();
+      const foodRadius = TILE_SIZE / 2 - 2;
+      ctx.arc(
+        food.x * TILE_SIZE + TILE_SIZE / 2,
+        food.y * TILE_SIZE + TILE_SIZE / 2,
+        foodRadius,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+
+      // Draw Golden Bonus Fruit with decay progress arc
+      if (bonusFood) {
+        const cx = bonusFood.x * TILE_SIZE + TILE_SIZE / 2;
+        const cy = bonusFood.y * TILE_SIZE + TILE_SIZE / 2;
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(cx, cy, TILE_SIZE / 2 - 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        const ratio = Math.max(0, bonusFood.ttlTicks / bonusFood.maxTicks);
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, TILE_SIZE / 2 - 1, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+        ctx.stroke();
+      }
+
+      // Draw Snake Body & Head eyes
+      snake.forEach((segment, index) => {
+        ctx.fillStyle = index === 0 ? '#10b981' : '#059669';
+        const x = segment.x * TILE_SIZE + 1;
+        const y = segment.y * TILE_SIZE + 1;
+        const size = TILE_SIZE - 2;
+        drawRoundedRect(ctx, x, y, size, size, 4);
+        ctx.fill();
+        if (index === 0) {
+          ctx.fillStyle = '#020617';
+          const ex = x + (dx >= 0 ? size - 6 : 3);
+          const ey = y + (dy >= 0 ? size - 6 : 3);
+          ctx.fillRect(ex, ey, 3, 3);
+        }
+      });
+    }
+
+    /**
+     * Handles keyboard controls (Arrow Keys + WASD + Pause shortcut).
+     */
+    function changeDirection(dir) {
+      // Allow directional pre-steering during countdown
+      if ((!isRunning && !isCountingDown) || isPaused) return;
+      if (dirQueue.length >= 2) return;
+
+      const ref = dirQueue.length > 0 ? dirQueue[dirQueue.length - 1] : { dx, dy };
+      let candidate = null;
+      if (dir === 'UP') candidate = { dx: 0, dy: -1 };
+      else if (dir === 'DOWN') candidate = { dx: 0, dy: 1 };
+      else if (dir === 'LEFT') candidate = { dx: -1, dy: 0 };
+      else if (dir === 'RIGHT') candidate = { dx: 1, dy: 0 };
+
+      if (!candidate) return;
+      if (candidate.dx === ref.dx && candidate.dy === ref.dy) return;
+      if (candidate.dx === -ref.dx && candidate.dy === -ref.dy) return;
+      dirQueue.push(candidate);
+    }
+
+    // Keyboard Listener
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isRunning && !isCountingDown) {
+        e.preventDefault();
+        initAudio();
+        if (isPaused) resumeGame();
+        else startCountdown(false);
+        return;
+      }
+
+      // Toggle pause on 'P' or Spacebar key press during game
+      if (e.key === 'p' || e.key === 'P' || e.key === ' ') {
+        if (isRunning) {
+          e.preventDefault();
+          togglePause();
+          return;
+        }
+      }
+
+      if (isPaused) return;
+
+      switch (e.key) {
+        case 'ArrowUp':
+          e.preventDefault();
+          changeDirection('UP');
+          break;
+        case 'w': case 'W':
+          changeDirection('UP');
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          changeDirection('DOWN');
+          break;
+        case 's': case 'S':
+          changeDirection('DOWN');
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          changeDirection('LEFT');
+          break;
+        case 'a': case 'A':
+          changeDirection('LEFT');
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          changeDirection('RIGHT');
+          break;
+        case 'd': case 'D':
+          changeDirection('RIGHT');
+          break;
+      }
+    });
+
+    // Swipe steering on canvas for phones & tablets
+    let swipeStart = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      initAudio();
+      swipeStart = { x: e.clientX, y: e.clientY };
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!swipeStart) return;
+      const sdx = e.clientX - swipeStart.x;
+      const sdy = e.clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.hypot(sdx, sdy) < 16) return;
+      if (Math.abs(sdx) >= Math.abs(sdy)) {
+        changeDirection(sdx > 0 ? 'RIGHT' : 'LEFT');
+      } else {
+        changeDirection(sdy > 0 ? 'DOWN' : 'UP');
+      }
+    });
+    canvas.addEventListener('pointercancel', () => { swipeStart = null; });
+
+    // Touch Button Controls (For mobile play - instant pointerdown)
+    [
+      ['btn-up', 'UP'],
+      ['btn-down', 'DOWN'],
+      ['btn-left', 'LEFT'],
+      ['btn-right', 'RIGHT'],
+    ].forEach(([id, dir]) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        initAudio();
+        changeDirection(dir);
+      });
+    });
+
+    // Start / Resume Button Trigger
+    startBtn.addEventListener('click', () => {
+      initAudio();
+      if (isPaused) {
+        resumeGame();
+      } else {
+        startCountdown(false);
+      }
+    });
+
+    // Initial level 1 setup (+ autostart support for testing)
+    selectLevel(1);
+    if (new URLSearchParams(window.location.search).get('autostart') === '1') {
+      startGameLoop();
+    }
+  </script>
+</body>
+</html>

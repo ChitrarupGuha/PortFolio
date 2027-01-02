@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>404: Bug Hunter - Debugger AI</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & Share Tech Mono for cyber coding aesthetics -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .font-mono-code {
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    /* Custom Scanline CRT Effect */
+    .crt-overlay::before {
+      content: " ";
+      display: block;
+      position: absolute;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      z-index: 20;
+      background-size: 100% 4px, 6px 100%;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    /* Glow utilities */
+    .glow-cyan {
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.4);
+    }
+    .glow-emerald {
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    }
+    .glow-rose {
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.4);
+    }
+
+    /* Pulse animations */
+    @keyframes pulse-border {
+      0%, 100% { border-color: rgba(6, 182, 212, 0.4); }
+      50% { border-color: rgba(6, 182, 212, 0.9); }
+    }
+    .animate-pulse-border {
+      animation: pulse-border 2s infinite;
+    }
+
+    /* Glassmorphism panel styling */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    canvas {
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+    button {
+      touch-action: manipulation;
+    }
+    @media (pointer: coarse) {
+      #mobile-controls {
+        display: flex !important;
+      }
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-950 text-slate-100 flex flex-col justify-between items-center p-2 sm:p-4 selection:bg-cyan-500 selection:text-black overflow-x-hidden">
+
+  <!-- Top Navigation & System Status Header -->
+  <header class="w-full max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 glass-panel p-3 sm:p-4 rounded-2xl shadow-2xl mb-3">
+    <div class="flex items-center gap-3">
+      <div class="p-2.5 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-xl shadow-lg shadow-cyan-500/20 flex items-center justify-center">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-400 bg-clip-text text-transparent font-mono-code">
+            404: BUG HUNTER
+          </h1>
+          <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+            v2.0 DEBUGGER
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 font-medium">Memory Architecture & OS Repair AI</p>
+      </div>
+    </div>
+
+    <!-- Quick Telemetry & Control Switches -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Sound Toggle -->
+      <button id="sound-btn" title="Toggle Synthesizer Sound" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl transition border border-slate-700 flex items-center justify-center">
+        <svg id="sound-icon-on" class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/>
+        </svg>
+        <svg id="sound-icon-off" class="w-5 h-5 hidden text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" clip-rule="evenodd"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+        </svg>
+      </button>
+
+      <!-- CRT Visual Filter Toggle -->
+      <button id="crt-btn" title="Toggle CRT Scanline Effect" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 hover:text-white rounded-xl transition border border-slate-700 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        CRT SCAN
+      </button>
+
+      <!-- Return to Hub Button -->
+      <button id="hub-btn" onclick="returnToHub()" class="px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-xs font-extrabold text-white rounded-xl transition shadow-md shadow-cyan-500/20 flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        MOTHERBOARD HUB
+      </button>
+    </div>
+  </header>
+
+  <!-- Telemetry Bar -->
+  <div class="w-full max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-5 gap-2 mb-3 font-mono-code">
+    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-1 shadow-lg">
+      <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">MODULE</span>
+      <span id="hud-module-name" class="text-[11px] font-bold text-cyan-400 truncate max-w-[100px]">MOTHERBOARD</span>
+    </div>
+    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-1 shadow-lg">
+      <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">FPS</span>
+      <span id="hud-fps-val" class="text-[11px] font-bold text-emerald-400">60 FPS</span>
+    </div>
+    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-1 shadow-lg">
+      <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">RAM ALLOC</span>
+      <span id="hud-ram-val" class="text-[11px] font-bold text-indigo-400">128 KB</span>
+    </div>
+    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-1 shadow-lg">
+      <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">INTEGRITY</span>
+      <span id="hud-hearts-val" class="text-[11px] font-bold text-rose-400">♥♥♥</span>
+    </div>
+    <div class="col-span-2 sm:col-span-1 bg-slate-900/80 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-1 shadow-lg">
+      <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">INVENTORY</span>
+      <span id="hud-inventory-val" class="text-[11px] font-bold text-amber-400 truncate max-w-[130px] sm:max-w-[95px]">EMPTY</span>
+    </div>
+  </div>
+
+  <!-- Main Game Canvas Container -->
+  <main class="w-full max-w-5xl my-auto relative flex flex-col items-center">
+    <div id="canvas-wrapper" class="relative w-full aspect-[16/9] bg-slate-900 rounded-2xl sm:rounded-3xl border-2 border-slate-800 overflow-hidden shadow-2xl crt-overlay">
+      
+      <!-- Canvas Element -->
+      <canvas id="gameCanvas" width="960" height="540" class="w-full h-full block bg-slate-950"></canvas>
+
+      <!-- Main Menu Overlay -->
+      <div id="main-menu" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center overflow-y-auto p-3 sm:p-6 text-center z-30 transition-all duration-300">
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-md bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[10px] sm:text-xs font-mono-code font-bold mb-2 sm:mb-4">
+          CRITICAL SYSTEM EXCEPTION DETECTED
+        </div>
+        <h2 class="text-xl sm:text-5xl font-black tracking-tight text-white mb-1.5 sm:mb-2 font-mono-code">
+          404: BUG HUNTER
+        </h2>
+        <p class="text-slate-300 max-w-md text-xs sm:text-base leading-relaxed mb-3 sm:mb-6 font-medium">
+          You are <span class="text-cyan-400 font-bold font-mono-code">Byte</span>, an autonomous debugger AI. The kernel has crashed and programming bugs are corrupting system memory!
+        </p>
+        
+        <div class="hidden sm:grid grid-cols-2 sm:grid-cols-3 gap-3 w-full max-w-lg mb-6 text-left font-mono-code text-xs">
+          <div class="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 flex items-center gap-2">
+            <span class="text-lg">🐞</span>
+            <div><div class="text-cyan-400 font-bold">Infinite Loop</div><div class="text-slate-500 text-[10px]">while(true)</div></div>
+          </div>
+          <div class="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 flex items-center gap-2">
+            <span class="text-lg">💥</span>
+            <div><div class="text-cyan-400 font-bold">Memory Leak</div><div class="text-slate-500 text-[10px]">MEM_ALLOC</div></div>
+          </div>
+          <div class="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 flex items-center gap-2">
+            <span class="text-lg">🔥</span>
+            <div><div class="text-cyan-400 font-bold">Stack Overflow</div><div class="text-slate-500 text-[10px]">Recursion Limit</div></div>
+          </div>
+          <div class="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 flex items-center gap-2">
+            <span class="text-lg">⚠</span>
+            <div><div class="text-cyan-400 font-bold">Race Condition</div><div class="text-slate-500 text-[10px]">Mutex Lock</div></div>
+          </div>
+          <div class="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 flex items-center gap-2">
+            <span class="text-lg">🔒</span>
+            <div><div class="text-cyan-400 font-bold">Deadlock</div><div class="text-slate-500 text-[10px]">Circular Wait</div></div>
+          </div>
+          <div class="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 flex items-center gap-2">
+            <span class="text-lg">👾</span>
+            <div><div class="text-cyan-400 font-bold">BSOD Boss</div><div class="text-slate-500 text-[10px]">Kernel Crash</div></div>
+          </div>
+        </div>
+
+        <button onclick="startGame()" class="py-2.5 px-5 sm:py-4 sm:px-8 bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-xs sm:text-base rounded-2xl shadow-xl shadow-cyan-500/25 active:scale-95 transition-all flex items-center gap-2 font-mono-code">
+          <span>INITIALIZE DEBUGGER CORE</span>
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Exception Game Over Overlay -->
+      <div id="game-over-modal" class="absolute inset-0 bg-rose-950/90 backdrop-blur-md hidden flex flex-col items-center justify-center overflow-y-auto p-4 sm:p-6 text-center z-40">
+        <div class="w-12 h-12 sm:w-16 sm:h-16 bg-rose-500/20 text-rose-400 rounded-2xl flex items-center justify-center mb-2 sm:mb-4 border border-rose-500/30">
+          <svg class="w-7 h-7 sm:w-10 sm:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+        </div>
+        <h2 id="death-title" class="text-lg sm:text-4xl font-black text-rose-400 mb-1.5 sm:mb-2 font-mono-code">
+          UNHANDLED EXCEPTION FAULT
+        </h2>
+        <p id="death-msg" class="text-slate-300 text-xs sm:text-sm max-w-md font-mono-code bg-slate-900/80 p-2.5 sm:p-3 rounded-xl border border-slate-800 mb-3 sm:mb-6">
+          Segmentation fault at address 0x00000000.
+        </p>
+        <button onclick="respawn()" class="py-2.5 px-5 sm:py-3 sm:px-6 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white font-extrabold text-xs sm:text-base rounded-xl shadow-lg shadow-rose-500/25 active:scale-95 transition font-mono-code">
+          REBOOT PROCESS
+        </button>
+      </div>
+
+      <!-- Level Clear Modal -->
+      <div id="level-complete-modal" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md hidden flex flex-col items-center justify-center overflow-y-auto p-4 sm:p-6 text-center z-40">
+        <div class="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mb-2 sm:mb-4 border border-emerald-500/30">
+          <svg class="w-7 h-7 sm:w-10 sm:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+          </svg>
+        </div>
+        <h2 class="text-lg sm:text-3xl font-black text-emerald-400 mb-1.5 sm:mb-2 font-mono-code">BUG RESOLVED & PATCHED</h2>
+        <p id="level-win-msg" class="text-slate-300 text-xs sm:text-sm max-w-md mb-3 sm:mb-6 font-mono-code">
+          Module re-compiled successfully. Memory integrity restored.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          <button onclick="respawn()" class="py-2.5 px-4 sm:py-3.5 sm:px-6 bg-slate-800 hover:bg-slate-700 text-slate-200 font-extrabold text-xs sm:text-base rounded-xl border border-slate-700 active:scale-95 transition font-mono-code">
+            REPLAY MODULE
+          </button>
+          <button onclick="returnToHub()" class="py-2.5 px-5 sm:py-3.5 sm:px-7 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs sm:text-base rounded-xl shadow-lg shadow-emerald-500/25 active:scale-95 transition font-mono-code">
+            RETURN TO MOTHERBOARD
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- On-screen Mobile Controls -->
+    <div id="mobile-controls" class="w-full flex items-center justify-between mt-3 px-1 gap-2 md:hidden">
+      <!-- D-Pad Directional Keys -->
+      <div class="flex items-center gap-1.5 font-mono-code">
+        <button id="btn-left" aria-label="Move Left" class="w-12 h-12 bg-slate-900 border border-slate-700 active:bg-cyan-600 text-white font-black rounded-xl text-lg flex items-center justify-center touch-none">←</button>
+        <button id="btn-right" aria-label="Move Right" class="w-12 h-12 bg-slate-900 border border-slate-700 active:bg-cyan-600 text-white font-black rounded-xl text-lg flex items-center justify-center touch-none">→</button>
+      </div>
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-1.5 font-mono-code">
+        <button id="btn-jump" aria-label="Jump" class="w-14 h-12 bg-sky-600 active:bg-sky-500 text-white font-extrabold rounded-xl text-xs flex items-center justify-center touch-none">JUMP</button>
+        <button id="btn-shoot" aria-label="Shoot Patch" class="w-14 h-12 bg-rose-600 active:bg-rose-500 text-white font-extrabold rounded-xl text-xs flex items-center justify-center touch-none">SHOOT</button>
+        <button id="btn-action" aria-label="Enter Portal" class="w-14 h-12 bg-emerald-600 active:bg-emerald-500 text-white font-extrabold rounded-xl text-xs flex items-center justify-center touch-none">USE</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer Controls Info -->
+  <footer class="w-full max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 py-3 font-mono-code border-t border-slate-800/80 mt-2">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <span><strong class="text-cyan-400">WASD / ARROWS</strong> : Move & Jump</span>
+      <span><strong class="text-cyan-400">SPACE</strong> : Fire Weapon</span>
+      <span><strong class="text-cyan-400">ENTER / E</strong> : Interact / Deploy Keyword</span>
+    </div>
+    <div>404 Bug Hunter Engine &copy; Single-File Web App</div>
+  </footer>
+
+  <script>
+    /* =========================================================================
+       AUDIO SYNTHESIZER (Pure Web Audio API - No External Sound Assets)
+       ========================================================================= */
+    class AudioSynthesizer {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) this.ctx = new AudioContext();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch {
+          this.ctx = null;
+        }
+      }
+
+      playJump() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(580, now + 0.12);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      playShoot() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(120, now + 0.08);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+
+      playPickup() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+          gain.gain.setValueAtTime(0.12, now + idx * 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.15);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.04);
+          osc.stop(now + idx * 0.04 + 0.15);
+        });
+      }
+
+      playError() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.linearRampToValueAtTime(80, now + 0.25);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+
+      playWin() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const chords = [440, 554.37, 659.25, 880];
+        chords.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.15, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.3);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.3);
+        });
+      }
+    }
+
+    const sound = new AudioSynthesizer();
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+
+    const ui = {
+      menu: document.getElementById('main-menu'),
+      gameOverModal: document.getElementById('game-over-modal'),
+      levelCompleteModal: document.getElementById('level-complete-modal'),
+      deathTitle: document.getElementById('death-title'),
+      deathMsg: document.getElementById('death-msg'),
+      levelWinMsg: document.getElementById('level-win-msg'),
+      moduleName: document.getElementById('hud-module-name'),
+      fpsVal: document.getElementById('hud-fps-val'),
+      ramVal: document.getElementById('hud-ram-val'),
+      heartsVal: document.getElementById('hud-hearts-val'),
+      inventoryVal: document.getElementById('hud-inventory-val'),
+      soundBtn: document.getElementById('sound-btn'),
+      soundIconOn: document.getElementById('sound-icon-on'),
+      soundIconOff: document.getElementById('sound-icon-off'),
+      crtBtn: document.getElementById('crt-btn')
+    };
+
+    let patchedLevels = [];
+    try {
+      patchedLevels = JSON.parse(localStorage.getItem('bh_patched_levels') || '[]');
+      if (!Array.isArray(patchedLevels)) patchedLevels = [];
+    } catch {
+      patchedLevels = [];
+    }
+
+    // Keyboard Input tracking
+    const keys = {
+      left: false, right: false, up: false, down: false, space: false, enter: false
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = true;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = true;
+      if (['ArrowUp', 'KeyW'].includes(e.code)) { keys.up = true; e.preventDefault(); }
+      if (['ArrowDown', 'KeyS'].includes(e.code)) { keys.down = true; e.preventDefault(); }
+      if (e.code === 'Space') { keys.space = true; e.preventDefault(); }
+      if (['Enter', 'KeyE'].includes(e.code)) { keys.enter = true; }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+      if (['ArrowUp', 'KeyW'].includes(e.code)) keys.up = false;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = false;
+      if (e.code === 'Space') keys.space = false;
+      if (['Enter', 'KeyE'].includes(e.code)) keys.enter = false;
+    });
+
+    // Mobile Control Touch Binding (Unified Pointer Events + Blur Cleanup)
+    const clearAllKeys = () => {
+      Object.keys(keys).forEach(k => { keys[k] = false; });
+    };
+    window.addEventListener('blur', clearAllKeys);
+
+    const setupMobileBtn = (id, keyName) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.init();
+        keys[keyName] = true;
+      });
+      const release = () => { keys[keyName] = false; };
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    };
+
+    setupMobileBtn('btn-left', 'left');
+    setupMobileBtn('btn-right', 'right');
+    setupMobileBtn('btn-jump', 'up');
+    setupMobileBtn('btn-shoot', 'space');
+    setupMobileBtn('btn-action', 'enter');
+
+    // CRT Toggle Button Logic
+    ui.crtBtn.addEventListener('click', () => {
+      canvasWrapper.classList.toggle('crt-overlay');
+    });
+
+    // Sound Button Logic
+    ui.soundBtn.addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      ui.soundIconOn.classList.toggle('hidden', !sound.enabled);
+      ui.soundIconOff.classList.toggle('hidden', sound.enabled);
+    });
+
+    // Game Physics & State Enums
+    const STATE = { MENU: 0, HUB: 1, LEVEL: 2 };
+    let currentState = STATE.MENU;
+    let currentLevelId = null;
+
+    const GRAVITY = 0.55;
+    const FRICTION = 0.82;
+    const TERMINAL_VELOCITY = 13;
+
+    class Player {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.width = 22;
+        this.height = 32;
+        this.vx = 0;
+        this.vy = 0;
+        this.speed = 5.5;
+        this.jumpForce = -12.2;
+        this.grounded = false;
+        this.justJumped = false;
+        this.coyoteMs = 0;
+        this.jumpBufferMs = 0;
+        this.prevUp = false;
+        this.hearts = 3;
+        this.invulnMs = 0;
+        this.color = '#06b6d4'; // Cyan primary
+        this.inventory = [];
+        this.canShoot = true;
+        this.shootCooldown = 0;
+        this.facingRight = true;
+        this.trail = [];
+      }
+
+      update(platforms, dtScale = 1) {
+        const dtMs = dtScale * 16.6667;
+        this.justJumped = false;
+        if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - dtMs);
+
+        // Lateral movement
+        if (keys.left) { this.vx -= 1.1 * dtScale; this.facingRight = false; }
+        if (keys.right) { this.vx += 1.1 * dtScale; this.facingRight = true; }
+
+        this.vx *= Math.pow(FRICTION, dtScale);
+        if (Math.abs(this.vx) < 0.05) this.vx = 0;
+        this.vx = Math.max(-this.speed, Math.min(this.speed, this.vx));
+
+        this.x += this.vx * dtScale;
+        this.handleCollisions(platforms, true);
+
+        // Track coyote time & jump buffer
+        if (this.grounded) this.coyoteMs = 110;
+        else this.coyoteMs = Math.max(0, this.coyoteMs - dtMs);
+
+        if (keys.up && !this.prevUp) {
+          this.jumpBufferMs = 120;
+        } else {
+          this.jumpBufferMs = Math.max(0, this.jumpBufferMs - dtMs);
+        }
+        this.prevUp = keys.up;
+
+        // Vertical movement
+        this.vy += GRAVITY * dtScale;
+        if (this.vy > TERMINAL_VELOCITY) this.vy = TERMINAL_VELOCITY;
+
+        if ((keys.up && this.grounded) || (this.jumpBufferMs > 0 && this.coyoteMs > 0)) {
+          this.vy = this.jumpForce;
+          this.grounded = false;
+          this.coyoteMs = 0;
+          this.jumpBufferMs = 0;
+          this.justJumped = true;
+          sound.playJump();
+        }
+
+        this.y += this.vy * dtScale;
+        this.grounded = false;
+        this.handleCollisions(platforms, false);
+
+        // Record visual motion trail
+        this.trail.push({ x: this.x, y: this.y, alpha: 0.8 });
+        if (this.trail.length > 5) this.trail.shift();
+        this.trail.forEach(t => t.alpha -= 0.15 * dtScale);
+
+        // Death boundary check
+        if (this.y > canvas.height + 60) {
+          triggerDeath("NullPointerException: Byte fell off accessible stack space.");
+        }
+
+        // Shooting cooldown
+        if (this.shootCooldown > 0) this.shootCooldown = Math.max(0, this.shootCooldown - dtScale);
+        if (keys.space && this.canShoot && this.shootCooldown <= 0) {
+          shootBullet();
+          this.shootCooldown = 14;
+        }
+      }
+
+      handleCollisions(platforms, isHorizontal) {
+        for (let p of platforms) {
+          if (!p.solid) continue;
+          if (this.x < p.x + p.width &&
+              this.x + this.width > p.x &&
+              this.y < p.y + p.height &&
+              this.y + this.height > p.y) {
+
+            // Special handling for Level 8 (Segmentation Fault OS Tiles)
+            if (p.isProtected && !this.hasItem('sudo')) {
+              triggerDeath("SIGSEGV Access Violation: Tried to write to protected OS Kernel Memory without 'sudo' root permissions.");
+              return;
+            }
+
+            if (isHorizontal) {
+              if (this.vx > 0) this.x = p.x - this.width;
+              else if (this.vx < 0) this.x = p.x + p.width;
+              this.vx = 0;
+            } else {
+              if (this.vy > 0) {
+                this.y = p.y - this.height;
+                this.grounded = true;
+              } else if (this.vy < 0) {
+                this.y = p.y + p.height;
+              }
+              this.vy = 0;
+            }
+          }
+        }
+      }
+
+      draw(ctx) {
+        // Draw glowing speed trail
+        this.trail.forEach(t => {
+          if (t.alpha <= 0) return;
+          ctx.fillStyle = `rgba(6, 182, 212, ${Math.max(0, t.alpha * 0.3)})`;
+          ctx.fillRect(t.x, t.y, this.width, this.height);
+        });
+
+        // Player Main Body
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = '#06b6d4';
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+
+        // Core AI Face visor & eye
+        ctx.fillStyle = '#ffffff';
+        const eyeX = this.facingRight ? this.x + 14 : this.x + 4;
+        ctx.fillRect(eyeX, this.y + 8, 5, 5);
+
+        // Visor glow accent
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(this.x + 3, this.y + 3, this.width - 6, 2);
+
+        ctx.shadowBlur = 0;
+      }
+
+      hasItem(item) {
+        return this.inventory.includes(item);
+      }
+    }
+
+    class Platform {
+      constructor(x, y, w, h, color = '#1e293b', border = '#334155', solid = true, isProtected = false) {
+        this.x = x; this.y = y; this.width = w; this.height = h;
+        this.color = color; this.border = border;
+        this.solid = solid;
+        this.isProtected = isProtected;
+      }
+
+      draw(ctx) {
+        ctx.fillStyle = this.color;
+        ctx.strokeStyle = this.isProtected ? '#f43f5e' : this.border;
+        ctx.lineWidth = 2;
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+        ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+        // Kernel pattern if protected tile
+        if (this.isProtected) {
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.2)';
+          ctx.fillRect(this.x + 2, this.y + 2, this.width - 4, this.height - 4);
+          ctx.fillStyle = '#f43f5e';
+          ctx.font = '10px "Share Tech Mono"';
+          ctx.fillText("KERNEL 0x00", this.x + 6, this.y + 14);
+        }
+      }
+    }
+
+    class CollectibleKeyword {
+      constructor(x, y, keyword, color = '#38bdf8') {
+        this.x = x; this.y = y; this.width = 70; this.height = 24;
+        this.keyword = keyword; this.color = color;
+        this.collected = false;
+        this.time = Math.random() * 10;
+      }
+
+      update(dtScale = 1) {
+        this.time += 0.06 * dtScale;
+      }
+
+      draw(ctx) {
+        if (this.collected) return;
+        const floatY = Math.sin(this.time) * 6;
+
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = this.color;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 2;
+        ctx.fillRect(this.x, this.y + floatY, this.width, this.height);
+        ctx.strokeRect(this.x, this.y + floatY, this.width, this.height);
+
+        ctx.fillStyle = this.color;
+        ctx.font = 'bold 12px "Share Tech Mono"';
+        ctx.fillText(this.keyword, this.x + 6, this.y + floatY + 16);
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    class DoorPortal {
+      constructor(x, y, requiredKeyword, label, destination) {
+        this.x = x; this.y = y; this.width = 44; this.height = 64;
+        this.requiredKeyword = requiredKeyword;
+        this.label = label;
+        this.destination = destination;
+        this.isOpen = !requiredKeyword;
+      }
+
+      draw(ctx) {
+        ctx.shadowBlur = this.isOpen ? 12 : 4;
+        ctx.shadowColor = this.isOpen ? '#10b981' : '#f43f5e';
+        ctx.strokeStyle = this.isOpen ? '#10b981' : '#f43f5e';
+        ctx.lineWidth = 2.5;
+
+        ctx.strokeRect(this.x, this.y, this.width, this.height);
+        ctx.fillStyle = this.isOpen ? 'rgba(16, 185, 129, 0.15)' : 'rgba(244, 63, 94, 0.15)';
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+
+        const badgeText = patchedLevels.includes(this.destination) ? `${this.label} ✓` : this.label;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px "Share Tech Mono"';
+        ctx.fillText(badgeText, this.x - 5, this.y - 12);
+
+        if (!this.isOpen) {
+          ctx.fillStyle = '#f43f5e';
+          ctx.font = '10px "Share Tech Mono"';
+          ctx.fillText(`NEED: ${this.requiredKeyword}`, this.x - 12, this.y - 25);
+        }
+
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    class Bullet {
+      constructor(x, y, dir) {
+        this.x = x; this.y = y; this.width = 10; this.height = 4;
+        this.vx = dir * 14;
+        this.active = true;
+        this.isLeaked = false;
+        this.hexAddr = "0x" + Math.floor(Math.random() * 0xFFFFFF).toString(16).toUpperCase();
+      }
+
+      update(platforms, dtScale = 1) {
+        if (!this.active && !this.isLeaked) return;
+
+        if (this.active) {
+          this.x += this.vx * dtScale;
+
+          // Wall collision
+          for (let p of platforms) {
+            if (p.solid && this.x < p.x + p.width && this.x + this.width > p.x &&
+                this.y < p.y + p.height && this.y + this.height > p.y) {
+              this.active = false;
+              if (currentLevelId === 'lvl2') {
+                this.isLeaked = true; // Memory Leak mechanic!
+              }
+            }
+          }
+
+          // Offscreen check
+          if (this.x < 0 || this.x > canvas.width) {
+            this.active = false;
+            if (currentLevelId === 'lvl2') {
+              this.isLeaked = true;
+              this.x = Math.max(10, Math.min(this.x, canvas.width - 60));
+            }
+          }
+        }
+      }
+
+      draw(ctx) {
+        if (this.active) {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(this.x, this.y, this.width, this.height);
+        } else if (this.isLeaked) {
+          // Render as leaked RAM hex reference block
+          ctx.fillStyle = '#f43f5e';
+          ctx.font = '10px "Share Tech Mono"';
+          ctx.fillText(this.hexAddr, this.x, this.y);
+        }
+      }
+    }
+
+    let player;
+    let platforms = [];
+    let collectibles = [];
+    let doors = [];
+    let bullets = [];
+    let particles = [];
+    let bossEntity = null;
+    let bossProjectiles = [];
+
+    // Simulated Stack Overflow platforms array
+    let stackFrames = [];
+    let stackCounter = 0;
+
+    // Mutex Race condition state variables
+    let raceThreadA = { x: 100, progress: 0 };
+    let raceThreadB = { x: 100, progress: 0 };
+    let mutexLocked = false;
+
+    // Level configuration data map
+    const levelData = {
+      'hub': {
+        name: 'MOTHERBOARD_HUB',
+        init: () => {
+          player = new Player(100, 380);
+          player.inventory = []; if (ui.inventoryVal) ui.inventoryVal.textContent = 'EMPTY';
+          platforms = [
+            new Platform(0, 450, 960, 90, '#0f172a', '#06b6d4'),  // Floor
+            new Platform(0, 0, 24, 540, '#0f172a', '#06b6d4'),    // Left Wall
+            new Platform(936, 0, 24, 540, '#0f172a', '#06b6d4'),   // Right Wall
+            new Platform(200, 370, 140, 18, '#1e293b', '#3b82f6'),
+            new Platform(400, 310, 140, 18, '#1e293b', '#3b82f6'),
+            new Platform(600, 370, 140, 18, '#1e293b', '#3b82f6')
+          ];
+          collectibles = [];
+          doors = [
+            new DoorPortal(100, 386, null, "LVL 1: LOOP", 'lvl1'),
+            new DoorPortal(240, 306, null, "LVL 2: LEAK", 'lvl2'),
+            new DoorPortal(440, 246, null, "LVL 3: STACK", 'lvl3'),
+            new DoorPortal(640, 306, null, "LVL 4: RACE", 'lvl4'),
+            new DoorPortal(820, 386, null, "BOSS: BSOD", 'lvl_boss')
+          ];
+        },
+        update: () => {}
+      },
+
+      /* LEVEL 1: INFINITE LOOP */
+      'lvl1': {
+        name: 'INFINITE_LOOP',
+        hint: 'LOOP MECHANIC: Collect "break;" to unlock the Exit Portal!',
+        init: () => {
+          player = new Player(60, 380);
+          player.inventory = []; if (ui.inventoryVal) ui.inventoryVal.textContent = 'EMPTY';
+          platforms = [
+            new Platform(0, 450, 960, 90, '#1e1b4b', '#6366f1'),
+            new Platform(0, 0, 24, 540, '#1e1b4b', '#6366f1'),
+            new Platform(250, 370, 120, 18),
+            new Platform(450, 290, 120, 18),
+            new Platform(680, 210, 120, 18)
+          ];
+          collectibles = [
+            new CollectibleKeyword(705, 170, 'break;', '#10b981')
+          ];
+          doors = [
+            new DoorPortal(860, 386, 'break;', 'EXIT PORTAL', 'hub')
+          ];
+        },
+        update: () => {
+          if (player.x > 900 && !doors[0].isOpen) {
+            player.x = 30;
+            sound.playError();
+            spawnGlitchParticles(player.x, player.y);
+          }
+        }
+      },
+
+      /* LEVEL 2: MEMORY LEAK */
+      'lvl2': {
+        name: 'MEMORY_LEAK',
+        hint: 'MEMORY LEAK: Bullets leak RAM! Collect "delete()" to clear memory.',
+        init: () => {
+          player = new Player(60, 380);
+          player.inventory = []; if (ui.inventoryVal) ui.inventoryVal.textContent = 'EMPTY';
+          bullets = [];
+          platforms = [
+            new Platform(0, 450, 960, 90, '#1e293b', '#0284c7'),
+            new Platform(0, 0, 24, 540, '#1e293b', '#0284c7'),
+            new Platform(936, 0, 24, 540, '#1e293b', '#0284c7'),
+            new Platform(300, 370, 120, 18),
+            new Platform(500, 290, 120, 18),
+            new Platform(720, 210, 120, 18)
+          ];
+          collectibles = [
+            new CollectibleKeyword(740, 170, 'delete()', '#10b981')
+          ];
+          doors = [
+            new DoorPortal(860, 386, 'delete()', 'EXIT PORTAL', 'hub')
+          ];
+        },
+        update: () => {
+          const leakedCount = bullets.filter(b => b.isLeaked).length;
+
+          if (leakedCount > 0 && !player.hasItem('delete()')) {
+            // Non-blocking simulated memory leak pressure (safe for browser tabs)
+            if (bullets.length > 48) {
+              bullets.splice(0, bullets.length - 48);
+            }
+            window.__bugLeakPressure = Math.min(1, leakedCount / 18);
+          } else {
+            window.__bugLeakPressure = 0;
+          }
+
+          if (player.hasItem('delete()') && leakedCount > 0) {
+            bullets = bullets.filter(b => !b.isLeaked);
+            sound.playWin();
+          }
+        }
+      },
+
+      /* LEVEL 3: STACK OVERFLOW */
+      'lvl3': {
+        name: 'STACK_OVERFLOW',
+        hint: 'CALL STACK: JUMP repeatedly to push stack frames & build platforms up to "return;"!',
+        init: () => {
+          player = new Player(60, 380);
+          player.inventory = []; if (ui.inventoryVal) ui.inventoryVal.textContent = 'EMPTY';
+          stackFrames = [];
+          stackCounter = 0;
+
+          platforms = [
+            new Platform(0, 450, 960, 90, '#312e81', '#818cf8'),
+            new Platform(0, 0, 24, 540, '#312e81', '#818cf8'),
+            new Platform(936, 0, 24, 540, '#312e81', '#818cf8'),
+            new Platform(700, 220, 120, 18)
+          ];
+          collectibles = [
+            new CollectibleKeyword(720, 180, 'return;', '#10b981')
+          ];
+          doors = [
+            new DoorPortal(860, 386, 'return;', 'EXIT PORTAL', 'hub')
+          ];
+        },
+        update: () => {
+          // Spawns a new stack frame whenever Byte actually initiates a jump!
+          if (player.justJumped) {
+            stackCounter++;
+            const frameY = 430 - (stackCounter * 28);
+            if (frameY > 80) {
+              const framePlat = new Platform(100, frameY, 620, 22, '#4338ca', '#a5b4fc');
+              platforms.push(framePlat);
+              stackFrames.push(framePlat);
+            } else if (!player.hasItem('return;')) {
+              triggerDeath("StackOverflowError: Maximum call stack size exceeded.");
+            }
+          }
+
+          // Unwind stack when return; keyword is retrieved
+          if (player.hasItem('return;') && stackFrames.length > 0) {
+            platforms = platforms.filter(p => !stackFrames.includes(p));
+            stackFrames = [];
+            sound.playWin();
+          }
+        }
+      },
+
+      /* LEVEL 4: RACE CONDITION */
+      'lvl4': {
+        name: 'RACE_CONDITION',
+        hint: 'RACE CONDITION: Dodge racing threads & grab "mutex" to lock execution safely.',
+        init: () => {
+          player = new Player(60, 380);
+          player.inventory = []; if (ui.inventoryVal) ui.inventoryVal.textContent = 'EMPTY';
+          raceThreadA = { x: 220, y: 422, progress: 0 };
+          raceThreadB = { x: 520, y: 422, progress: 0 };
+          mutexLocked = false;
+
+          platforms = [
+            new Platform(0, 450, 960, 90, '#1e293b', '#f59e0b'),
+            new Platform(0, 0, 24, 540, '#1e293b', '#f59e0b'),
+            new Platform(936, 0, 24, 540, '#1e293b', '#f59e0b'),
+            new Platform(350, 360, 200, 18)
+          ];
+          collectibles = [
+            new CollectibleKeyword(420, 310, 'mutex', '#10b981')
+          ];
+          doors = [
+            new DoorPortal(860, 386, 'mutex', 'EXIT PORTAL', 'hub')
+          ];
+        },
+        update: (dtScale = 1) => {
+          if (!player.hasItem('mutex')) {
+            raceThreadA.x += (Math.random() > 0.35 ? 3.2 : 0.8) * dtScale;
+            raceThreadB.x += (Math.random() > 0.35 ? 2.6 : 0.6) * dtScale;
+            if (raceThreadA.x > 840) raceThreadA.x = 120;
+            if (raceThreadB.x > 840) raceThreadB.x = 120;
+
+            [raceThreadA, raceThreadB].forEach(t => {
+              if (
+                player.x < t.x + 22 && player.x + player.width > t.x &&
+                player.y < t.y + 22 && player.y + player.height > t.y
+              ) {
+                damagePlayer(1, "DataRaceException: Unsynchronized threads corrupted Byte's stack!", true);
+              }
+            });
+          } else {
+            mutexLocked = true;
+          }
+        }
+      },
+
+      /* BOSS LEVEL: BLUE SCREEN OF DEATH */
+      'lvl_boss': {
+        name: 'KERNEL_BSOD_BOSS',
+        hint: 'KERNEL BOSS: Dodge BSOD packets & fire SPACE / SHOOT to debug the kernel!',
+        init: () => {
+          player = new Player(100, 380);
+          player.inventory = ['break;', 'delete()', 'return;'];
+          if (ui.inventoryVal) ui.inventoryVal.textContent = player.inventory.join(', ');
+          bossProjectiles = [];
+          platforms = [
+            new Platform(0, 450, 960, 90, '#172554', '#3b82f6'),
+            new Platform(0, 0, 24, 540, '#172554', '#3b82f6'),
+            new Platform(936, 0, 24, 540, '#172554', '#3b82f6'),
+            new Platform(200, 360, 160, 18),
+            new Platform(600, 360, 160, 18)
+          ];
+          collectibles = [];
+          doors = [];
+
+          bossEntity = {
+            x: 430, y: 245, width: 100, height: 100,
+            hp: 100, maxHp: 100,
+            time: 0, fireTimer: 65, active: true
+          };
+        },
+        update: (dtScale = 1) => {
+          if (!bossEntity || !bossEntity.active) return;
+
+          const rageMult = bossEntity.hp <= 50 ? 1.55 : 1.0;
+          bossEntity.time += 0.05 * dtScale * rageMult;
+          bossEntity.x = 430 + Math.sin(bossEntity.time) * 180;
+          bossEntity.y = 245 + Math.sin(bossEntity.time * 0.7) * 32;
+
+          bossEntity.fireTimer -= dtScale * rageMult;
+          if (bossEntity.fireTimer <= 0) {
+            bossEntity.fireTimer = 75;
+            const bx = bossEntity.x + bossEntity.width / 2;
+            const by = bossEntity.y + bossEntity.height;
+            const dx = (player.x + player.width / 2) - bx;
+            const dy = (player.y + player.height / 2) - by;
+            const len = Math.max(1, Math.hypot(dx, dy));
+            bossProjectiles.push({ x: bx, y: by, vx: (dx / len) * 4.4, vy: (dy / len) * 4.4, size: 10 });
+          }
+
+          for (let i = bossProjectiles.length - 1; i >= 0; i--) {
+            const p = bossProjectiles[i];
+            p.x += p.vx * dtScale;
+            p.y += p.vy * dtScale;
+            if (p.x < 0 || p.x > canvas.width || p.y > canvas.height) {
+              bossProjectiles.splice(i, 1);
+              continue;
+            }
+            if (
+              player.x < p.x + p.size && player.x + player.width > p.x - p.size &&
+              player.y < p.y + p.size && player.y + player.height > p.y - p.size
+            ) {
+              bossProjectiles.splice(i, 1);
+              damagePlayer(1, "BSOD_PANIC: Critical stop code hit Byte's core!", false);
+            }
+          }
+
+          // Check bullet hits on boss
+          for (let b of bullets) {
+            if (b.active &&
+                b.x < bossEntity.x + bossEntity.width &&
+                b.x + b.width > bossEntity.x &&
+                b.y < bossEntity.y + bossEntity.height &&
+                b.y + b.height > bossEntity.y) {
+
+              b.active = false;
+              bossEntity.hp -= 8;
+              sound.playPickup();
+              spawnGlitchParticles(b.x, b.y);
+
+              if (bossEntity.hp <= 0) {
+                bossEntity.active = false;
+                sound.playWin();
+                winLevel("SYSTEM RESTORED: Kernel BSOD Debugged successfully!");
+              }
+            }
+          }
+        }
+      }
+    };
+
+    let lastTime = performance.now();
+    let frameCounter = 0;
+    let fpsTimer = 0;
+    let currentFps = 60;
+
+    function updateHeartsHud() {
+      if (!ui.heartsVal || !player) return;
+      const h = Math.max(0, player.hearts);
+      ui.heartsVal.textContent = '♥'.repeat(h) + '♡'.repeat(3 - h);
+    }
+
+    function damagePlayer(amount, fatalReason, knockback) {
+      if (!player || player.invulnMs > 0 || currentState === STATE.MENU) return;
+      player.hearts = Math.max(0, player.hearts - amount);
+      player.invulnMs = 1100;
+      sound.playError();
+      spawnGlitchParticles(player.x + player.width / 2, player.y + player.height / 2);
+      updateHeartsHud();
+      if (knockback) {
+        player.vy = -7.5;
+        player.vx = player.facingRight ? -4 : 4;
+      }
+      if (player.hearts <= 0) {
+        triggerDeath(fatalReason);
+      }
+    }
+
+    function loadLevel(levelId) {
+      currentLevelId = levelId;
+      currentState = (levelId === 'hub') ? STATE.HUB : STATE.LEVEL;
+      bullets = [];
+      bossProjectiles = [];
+      particles = [];
+      window.__bugLeakPressure = 0;
+      ui.moduleName.textContent = levelData[levelId].name;
+      levelData[levelId].init();
+      updateHeartsHud();
+    }
+
+    let loopStarted = false;
+    function startGame() {
+      ui.menu.classList.add('hidden');
+      loadLevel('hub');
+      if (!loopStarted) {
+        loopStarted = true;
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function triggerDeath(reason) {
+      currentState = STATE.MENU;
+      sound.playError();
+      ui.deathMsg.textContent = reason;
+      ui.gameOverModal.classList.remove('hidden');
+    }
+
+    function respawn() {
+      ui.gameOverModal.classList.add('hidden');
+      loadLevel(currentLevelId || 'hub');
+    }
+
+    function winLevel(msg) {
+      currentState = STATE.MENU;
+      sound.playWin();
+      if (currentLevelId && currentLevelId !== 'hub' && !patchedLevels.includes(currentLevelId)) {
+        patchedLevels.push(currentLevelId);
+        try { localStorage.setItem('bh_patched_levels', JSON.stringify(patchedLevels)); } catch {}
+      }
+      if (msg) ui.levelWinMsg.textContent = msg;
+      ui.levelCompleteModal.classList.remove('hidden');
+    }
+
+    function returnToHub() {
+      ui.levelCompleteModal.classList.add('hidden');
+      ui.gameOverModal.classList.add('hidden');
+      loadLevel('hub');
+    }
+
+    function shootBullet() {
+      const dir = player.facingRight ? 1 : -1;
+      const startX = player.facingRight ? player.x + player.width + 2 : player.x - 12;
+      bullets.push(new Bullet(startX, player.y + 12, dir));
+      sound.playShoot();
+    }
+
+    function spawnGlitchParticles(x, y) {
+      for (let i = 0; i < 12; i++) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 8,
+          vy: (Math.random() - 0.5) * 8,
+          life: 1.0,
+          color: Math.random() > 0.5 ? '#06b6d4' : '#f43f5e'
+        });
+      }
+    }
+
+    function updateInteractions() {
+      // Collectible keywords detection
+      for (let c of collectibles) {
+        if (!c.collected &&
+            player.x < c.x + c.width && player.x + player.width > c.x &&
+            player.y < c.y + c.height && player.y + player.height > c.y) {
+
+          c.collected = true;
+          player.inventory.push(c.keyword);
+          ui.inventoryVal.textContent = player.inventory.join(', ');
+          sound.playPickup();
+          spawnGlitchParticles(c.x, c.y);
+        }
+      }
+
+      // Exit Door portal interaction logic
+      for (let d of doors) {
+        if (player.x < d.x + d.width && player.x + player.width > d.x &&
+            player.y < d.y + d.height && player.y + player.height > d.y) {
+
+          // Unlock door if required keyword is present
+          if (d.requiredKeyword && player.hasItem(d.requiredKeyword)) {
+            d.isOpen = true;
+          }
+
+          // Prompt key
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px "Share Tech Mono"';
+          ctx.fillText("[ENTER / E]", player.x - 12, player.y - 14);
+
+          if (keys.enter) {
+            keys.enter = false;
+            if (d.isOpen) {
+              if (d.destination === 'hub') {
+                winLevel("MODULE DEBUGGED: Teleporting back to Motherboard Hub.");
+              } else {
+                loadLevel(d.destination);
+              }
+            } else {
+              sound.playError();
+            }
+          }
+        }
+      }
+    }
+
+    function gameLoop(timestamp) {
+      const dt = timestamp - lastTime;
+      lastTime = timestamp;
+      const dtScale = Number.isFinite(dt) && dt > 0 ? Math.min(2.2, Math.max(0.25, dt / 16.6667)) : 1;
+      frameCounter++;
+
+      if (timestamp - fpsTimer > 1000) {
+        currentFps = frameCounter;
+        ui.fpsVal.textContent = `${currentFps} FPS`;
+        const simLeakKb = window.__bugLeakPressure ? Math.round(window.__bugLeakPressure * 1024) : 0; ui.ramVal.textContent = `${Math.min(2048, 128 + bullets.length * 24 + simLeakKb)} KB`;
+        frameCounter = 0;
+        fpsTimer = timestamp;
+      }
+
+      if (currentState === STATE.HUB || currentState === STATE.LEVEL) {
+        // Logic updates
+        player.update(platforms, dtScale);
+        collectibles.forEach(c => c.update(dtScale));
+        bullets.forEach(b => b.update(platforms, dtScale));
+
+        if (levelData[currentLevelId]?.update) {
+          levelData[currentLevelId].update(dtScale);
+        }
+
+        // Particle updates
+        particles.forEach(p => {
+          p.x += p.vx * dtScale; p.y += p.vy * dtScale;
+          p.life -= 0.04 * dtScale;
+        });
+        particles = particles.filter(p => p.life > 0);
+
+        // Canvas Draw
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Background Cyber Grid lines
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.4)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 40) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 40) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        if (levelData[currentLevelId]?.hint) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(160, 10, 640, 28);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(160, 10, 640, 28);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '12px "Share Tech Mono"';
+          ctx.textAlign = 'center';
+          ctx.fillText(`💡 ${levelData[currentLevelId].hint}`, 480, 28);
+          ctx.textAlign = 'left';
+        }
+
+        // Render entities
+        platforms.forEach(p => p.draw(ctx));
+        doors.forEach(d => d.draw(ctx));
+        collectibles.forEach(c => c.draw(ctx));
+        bullets.forEach(b => b.draw(ctx));
+        if (window.__bugLeakPressure > 0.05 && currentLevelId === 'lvl2') {
+          const p = window.__bugLeakPressure;
+          ctx.save();
+          ctx.fillStyle = `rgba(239, 68, 68, ${(0.04 + p * 0.1).toFixed(3)})`;
+          for (let gy = 0; gy < canvas.height; gy += 18) {
+            if (Math.random() < p * 0.35) {
+              ctx.fillRect(0, gy, canvas.width, 3);
+            }
+          }
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(24, 48, 220, 22);
+          ctx.strokeStyle = '#ef4444';
+          ctx.strokeRect(24, 48, 220, 22);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(26, 50, Math.round(216 * p), 18);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px "Share Tech Mono", monospace';
+          ctx.fillText(`LEAK PRESSURE: ${Math.round(p * 100)}%`, 32, 63);
+          ctx.restore();
+        }
+
+        // Render Race condition threads if in Level 4
+        if (currentLevelId === 'lvl4') {
+          ctx.fillStyle = mutexLocked ? '#10b981' : '#f59e0b';
+          ctx.fillRect(raceThreadA.x, 422, 22, 22);
+          ctx.font = 'bold 11px "Share Tech Mono"';
+          ctx.fillText(mutexLocked ? "Thread_Alpha [LOCKED]" : "Thread_Alpha!", raceThreadA.x - 10, 412);
+
+          ctx.fillStyle = mutexLocked ? '#10b981' : '#ec4899';
+          ctx.fillRect(raceThreadB.x, 422, 22, 22);
+          ctx.fillText(mutexLocked ? "Thread_Beta [LOCKED]" : "Thread_Beta!", raceThreadB.x - 10, 396);
+        }
+
+        // Render Boss Entity & Projectiles if active
+        if (currentLevelId === 'lvl_boss' && bossEntity && bossEntity.active) {
+          ctx.shadowBlur = 20;
+          ctx.shadowColor = bossEntity.hp <= 50 ? '#f43f5e' : '#3b82f6';
+          ctx.fillStyle = bossEntity.hp <= 50 ? '#be123c' : '#1d4ed8';
+          ctx.fillRect(bossEntity.x, bossEntity.y, bossEntity.width, bossEntity.height);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px "Share Tech Mono"';
+          ctx.fillText("BSOD KERNEL", bossEntity.x + 10, bossEntity.y + 40);
+          ctx.fillText(`HP: ${bossEntity.hp}%`, bossEntity.x + 20, bossEntity.y + 60);
+
+          // Health bar above boss
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          ctx.fillRect(bossEntity.x, bossEntity.y - 15, bossEntity.width, 8);
+          ctx.fillStyle = bossEntity.hp <= 50 ? '#f43f5e' : '#10b981';
+          ctx.fillRect(bossEntity.x, bossEntity.y - 15, (bossEntity.hp / bossEntity.maxHp) * bossEntity.width, 8);
+          ctx.shadowBlur = 0;
+
+          bossProjectiles.forEach(p => {
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size / 2 + 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+          });
+        }
+
+        // Particles render
+        particles.forEach(p => {
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.life;
+          ctx.fillRect(p.x, p.y, 4, 4);
+          ctx.globalAlpha = 1.0;
+        });
+
+        if (player.invulnMs <= 0 || Math.floor(player.invulnMs / 90) % 2 === 0) {
+          player.draw(ctx);
+        }
+        updateInteractions();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    if (new URLSearchParams(window.location.search).get('autostart') === '1') {
+      startGame();
+    }
+  </script>
+</body>
+</html>
